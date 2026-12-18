@@ -81,7 +81,9 @@ def main(argv=None) -> int:
     if not key:
         print("환경변수 DATA_GO_KR_SERVICE_KEY 가 필요합니다.", file=sys.stderr)
         return 2
-    client = Client(key)
+    kind = os.environ.get("DATA_GO_KR_APT_API", "detail")
+    client = Client(key, kind=kind)
+    print(f"API: {'상세' if kind == 'detail' else '기본'} 자료")
     try:
         done = run(client, todo, log, args.max_calls)
     except ApiError as e:

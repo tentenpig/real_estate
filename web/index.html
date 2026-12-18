@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>서울 아파트 시세 지도</title>
+<link rel="stylesheet" href="vendor/leaflet/leaflet.css">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
@@ -13,21 +14,30 @@
       <h1>서울 아파트 시세 지도</h1>
       <p class="sub" id="meta">데이터를 불러오는 중…</p>
     </div>
-    <div class="controls" role="group" aria-label="지표 선택">
-      <button class="seg" data-metric="ppy" aria-pressed="true">평당 중위가</button>
-      <button class="seg" data-metric="yoy" aria-pressed="false">전년 대비</button>
-      <button class="seg" data-metric="n" aria-pressed="false">거래량</button>
+    <div class="top-right">
+      <form id="search" class="search" autocomplete="off">
+        <input id="q" type="search" placeholder="단지명 검색 (예: 은마)" aria-label="단지명 검색" list="q-list">
+        <datalist id="q-list"></datalist>
+      </form>
+      <div class="controls" role="group" aria-label="지표 선택">
+        <button class="seg" data-metric="ppy" aria-pressed="true">평당 중위가</button>
+        <button class="seg" data-metric="yoy" aria-pressed="false">전년 대비</button>
+        <button class="seg" data-metric="n" aria-pressed="false">거래량</button>
+      </div>
     </div>
   </header>
 
   <main id="app" hidden>
     <section class="map-panel">
-      <div class="year-head">
-        <span class="year" id="year-label"></span>
-        <span class="year-note" id="year-note"></span>
+      <div class="map-wrap">
+        <div id="map" aria-label="서울 아파트 시세 지도"></div>
+        <div class="map-overlay year-head">
+          <span class="year" id="year-label"></span>
+          <span class="year-note" id="year-note"></span>
+          <div class="level" id="level"></div>
+        </div>
+        <div class="map-overlay legend" id="legend"></div>
       </div>
-      <svg id="map" role="img" aria-label="서울 자치구별 시세 지도"></svg>
-      <div id="legend" class="legend"></div>
       <div class="timeline">
         <button id="play" class="play" aria-label="재생">▶</button>
         <input id="year" type="range" min="0" max="0" step="1" aria-label="연도">
@@ -36,21 +46,20 @@
     </section>
 
     <section class="detail-panel">
-      <div class="detail-head">
-        <h2 id="detail-name">서울 전체</h2>
-        <button id="reset" class="link" hidden>서울 전체 보기</button>
-      </div>
+      <div class="crumbs" id="crumbs"></div>
+      <h2 id="detail-name">서울 전체</h2>
+      <p class="sub" id="detail-sub"></p>
       <div class="tiles" id="tiles"></div>
       <h3>연도별 평당 중위가 <span class="unit">(만원/3.3㎡)</span></h3>
       <div class="chart-wrap"><svg id="chart"></svg></div>
-      <h3 id="bands-title">면적대별 평당 중위가</h3>
-      <div id="bands" class="bands"></div>
+      <div id="chart-legend" class="chart-legend"></div>
+      <div id="extra"></div>
     </section>
 
     <section class="table-panel">
       <h3 id="table-title">자치구 순위</h3>
       <table id="rank">
-        <thead><tr><th>#</th><th>자치구</th><th class="num">평당 중위가</th><th class="num">전년 대비</th><th class="num">거래량</th></tr></thead>
+        <thead><tr><th>#</th><th id="rank-col">자치구</th><th class="num">평당 중위가</th><th class="num">전년 대비</th><th class="num">거래량</th></tr></thead>
         <tbody></tbody>
       </table>
     </section>
@@ -64,11 +73,12 @@
 
   <footer class="foot">
     출처: 국토교통부 아파트 매매 실거래가 공개 API · 해제 신고된 거래 제외 · 평당가 = 거래가 ÷ 전용면적 × 3.3㎡ ·
-    경계: 통계청(southkorea/seoul-maps)
+    단지 위치: 카카오 로컬 API · 경계: 통계청(southkorea/seoul-maps) · 지도: © OpenStreetMap 기여자, © CARTO
   </footer>
   <div id="tip" class="tip" role="status" hidden></div>
 </div>
 <script src="vendor/d3.min.js"></script>
+<script src="vendor/leaflet/leaflet.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

@@ -3,7 +3,7 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
-from etl import api, build, collect, store
+from etl import api, build, collect, geocode, store
 
 FIX = Path(__file__).parent / "fixtures"
 
@@ -18,6 +18,12 @@ class ParseTest(unittest.TestCase):
         self.assertEqual(a["cancel"], "0")
         self.assertEqual(b["cancel"], "1")
         self.assertEqual(b["deal_kind"], "직거래")
+
+    def test_detail_format(self):
+        (r,) = api.parse_page((FIX / "apt_trade_detail.xml").read_text(), "11680", "202503").rows
+        self.assertEqual((r["apt_seq"], r["road_name"], r["rgst_date"], r["buyer"], r["seller"]),
+                         ("11680-1234", "삼성로 212", "25.04.10", "개인", "개인"))
+        self.assertEqual(geocode.complex_id("11680", "대치동", "316", "은마", r["apt_seq"]), "seq:11680-1234")
 
     def test_old_format(self):
         page = api.parse_page((FIX / "apt_trade_old.xml").read_text(), "11350", "200603")
@@ -50,7 +56,7 @@ class FinalityTest(unittest.TestCase):
 
 
 def row(g, ym, price, area="84", cancel="0", day="1"):
-    return {"sgg_cd": g, "ym": ym, "day": day, "dong": "동", "jibun": "", "apt_name": "A",
+    return {"sgg_cd": g, "ym": ym, "day": day, "dong": "동", "jibun": "1", "apt_name": "A",
             "area_m2": area, "floor": "1", "build_year": "2000", "price": str(price),
             "deal_kind": "", "cancel": cancel}
 
@@ -72,7 +78,8 @@ class StoreAndBuildTest(unittest.TestCase):
             self.assertEqual(before, store.year_file("2024", base).read_bytes())
 
             log = {(g, "202401"): {"fetched_at": "2024-06-01"} for g in build.SEOUL_GU}
-            data = build.build(store.iter_all(base), log)
+            geo = {"11680|동|1": {"lat": "37.5", "lng": "127.05"}}
+            data, cx = build.build(store.iter_all(base), log, geo)
             gn = data["regions"]["11680"]
             self.assertEqual(data["years"], ["2024"])
             self.assertEqual(gn["yearly"][0]["n"], 5)  # 해제 거래 제외
@@ -80,6 +87,34 @@ class StoreAndBuildTest(unittest.TestCase):
             self.assertIsNone(data["regions"]["11110"]["yearly"][0]["ppy"])  # 표본 부족
             self.assertEqual(data["meta"]["last_final_month"], "202401")
             self.assertEqual(data["meta"]["months_in_year"], {"2024": 1})
+            # 단지·법정동
+            self.assertEqual(data["meta"]["complexes"], 2)
+            (item,) = cx["items"]  # 좌표가 있는 강남 단지만
+            self.assertEqual((item["id"], item["n"], item["lat"]), ("11680|동|1", [5], 37.5))
+            self.assertEqual(len(item["recent"]), 5)
+            self.assertEqual(item["recent"][0][0], "20240105")  # 최신 거래부터
+            self.assertEqual(data["dongs"]["11680|동"]["lat"], 37.5)
+            self.assertEqual(data["dongs"]["11110|동"]["ppy"], [None])  # 1건 < 최소 3건
+            self.assertIsNone(data["dongs"]["11110|동"]["lat"])
+
+
+class GeocodeTest(unittest.TestCase):
+    def test_complex_id(self):
+        self.assertEqual(geocode.complex_id("11110", " 내수동", "72 ", "X"), "11110|내수동|72")
+        self.assertEqual(geocode.complex_id("11110", "내수동", "", "경희궁"), "11110|내수동|#경희궁")
+
+    def test_locate_prefers_address_then_keyword(self):
+        k = geocode.Kakao("dummy")
+        c = {"sgg_cd": "11110", "dong": "내수동", "jibun": "72", "apt_name": "경희궁의아침"}
+        with mock.patch.object(k, "_get", side_effect=[[{"y": "37.57", "x": "126.97"}]]) as g:
+            self.assertEqual(k.locate(c), ("37.57", "126.97", "address"))
+            self.assertIn("서울특별시 종로구 내수동 72", g.call_args[0][1])
+        other_gu = {"y": "1", "x": "2", "address_name": "서울 중구 …", "category_name": "부동산 > 주거시설 > 아파트"}
+        good = {"y": "37.5", "x": "126.9", "address_name": "서울 종로구 내수동", "category_name": "부동산 > 주거시설 > 아파트"}
+        with mock.patch.object(k, "_get", side_effect=[[], [other_gu, good]]):
+            self.assertEqual(k.locate(c), ("37.5", "126.9", "keyword"))
+        with mock.patch.object(k, "_get", side_effect=[[], [other_gu]]):
+            self.assertIsNone(k.locate(c))
 
 
 class RunTest(unittest.TestCase):

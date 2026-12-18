@@ -1,7 +1,9 @@
 """국토교통부 아파트 매매 실거래가 공개 API 클라이언트.
 
-엔드포인트: https://apis.data.go.kr/1613000/RTMSDataSvcAptTrade/getRTMSDataSvcAptTrade
-요청 단위는 (자치구 LAWD_CD, 계약년월 DEAL_YMD) 이며 2006년 1월부터 제공된다.
+- 상세 자료(기본값): RTMSDataSvcAptTradeDev — 단지 일련번호·도로명주소·등기일자·매수/매도자 구분 포함
+- 기본 자료        : RTMSDataSvcAptTrade
+환경변수 DATA_GO_KR_APT_API=basic 으로 기본 자료를 쓸 수 있다. 요청 단위는
+(자치구 LAWD_CD, 계약년월 DEAL_YMD) 이며 2006년 1월부터 제공된다.
 """
 from __future__ import annotations
 
@@ -12,13 +14,18 @@ import urllib.request
 import xml.etree.ElementTree as ET
 from dataclasses import dataclass
 
-ENDPOINT = "https://apis.data.go.kr/1613000/RTMSDataSvcAptTrade/getRTMSDataSvcAptTrade"
+ENDPOINTS = {
+    "detail": "https://apis.data.go.kr/1613000/RTMSDataSvcAptTradeDev/getRTMSDataSvcAptTradeDev",
+    "basic": "https://apis.data.go.kr/1613000/RTMSDataSvcAptTrade/getRTMSDataSvcAptTrade",
+}
 PAGE_SIZE = 1000
 
 # 저장 컬럼 순서 (data/trades/YYYY.csv.gz)
 FIELDS = [
     "sgg_cd", "ym", "day", "dong", "jibun", "apt_name", "area_m2", "floor",
     "build_year", "price", "deal_kind", "cancel",
+    # 상세 자료에만 있는 항목 (기본 자료로 받으면 빈 값)
+    "apt_seq", "road_name", "rgst_date", "buyer", "seller",
 ]
 
 
@@ -50,7 +57,23 @@ _TAGS = {
     "day": ("dealDay", "일"),
     "deal_kind": ("dealingGbn", "거래유형"),
     "cancel": ("cdealType", "해제여부"),
+    "apt_seq": ("aptSeq",),
+    "road_name": ("roadNm",),
+    "road_bonbun": ("roadNmBonbun",),
+    "road_bubun": ("roadNmBubun",),
+    "rgst_date": ("rgstDate",),
+    "buyer": ("buyerGbn",),
+    "seller": ("slerGbn",),
 }
+
+
+def _road(item: ET.Element) -> str:
+    name = _get(item, "road_name")
+    if not name:
+        return ""
+    bon = _get(item, "road_bonbun").lstrip("0")
+    bu = _get(item, "road_bubun").lstrip("0")
+    return f"{name} {bon}{'-' + bu if bu else ''}".strip()
 
 
 def _get(item: ET.Element, key: str) -> str:
@@ -96,13 +119,19 @@ def parse_page(xml_text: str, sgg_cd: str, ym: str) -> Page:
             "price": price,  # 만원
             "deal_kind": _get(item, "deal_kind"),
             "cancel": "1" if _get(item, "cancel").upper() == "O" else "0",
+            "apt_seq": _get(item, "apt_seq"),
+            "road_name": _road(item),
+            "rgst_date": _get(item, "rgst_date"),
+            "buyer": _get(item, "buyer"),
+            "seller": _get(item, "seller"),
         })
     total = int((root.findtext(".//body/totalCount") or "0").strip() or 0)
     return Page(rows, total)
 
 
 class Client:
-    def __init__(self, service_key: str, pause: float = 0.05, retries: int = 4):
+    def __init__(self, service_key: str, pause: float = 0.05, retries: int = 4, kind: str = "detail"):
+        self.endpoint = ENDPOINTS[kind]
         # 포털의 'Encoding' 키를 넣어도 동작하도록 한 번 디코딩한다.
         self.key = urllib.parse.unquote(service_key.strip())
         self.pause = pause
@@ -111,7 +140,7 @@ class Client:
 
     def _request(self, params: dict) -> str:
         query = urllib.parse.urlencode({"serviceKey": self.key, **params})
-        url = f"{ENDPOINT}?{query}"
+        url = f"{self.endpoint}?{query}"
         last: Exception | None = None
         for attempt in range(self.retries):
             try:
