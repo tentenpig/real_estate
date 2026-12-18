@@ -75,7 +75,8 @@ class Kakao:
                     return json.load(resp).get("documents", [])
             except urllib.error.HTTPError as e:
                 if e.code in (401, 403):
-                    raise RuntimeError(f"카카오 API 인증 실패 ({e.code}): 키를 확인하세요") from e
+                    body = e.read().decode("utf-8", "replace")[:200]
+                    raise RuntimeError(f"카카오 API 인증 실패 ({e.code}): {body}") from e
                 if e.code == 429 or e.code >= 500:
                     time.sleep(2 ** attempt)
                     continue
@@ -106,7 +107,26 @@ def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--max-calls", type=int, default=50000)
     ap.add_argument("--retry-failed", action="store_true", help="좌표를 못 찾았던 단지도 다시 시도")
+    ap.add_argument("--check", action="store_true", help="인증키 점검: 주소 1건만 조회하고 저장하지 않음")
     args = ap.parse_args(argv)
+
+    if args.check:
+        key = os.environ.get("KAKAO_REST_API_KEY")
+        if not key:
+            print("✗ KAKAO_REST_API_KEY 가 비어 있습니다 (Secrets 이름 확인).")
+            return 2
+        print(f"키 길이 {len(key.strip())}자")
+        try:
+            hit = Kakao(key.strip()).locate({"sgg_cd": "11680", "dong": "대치동", "jibun": "316", "road": "", "apt_name": "은마"})
+        except RuntimeError as e:
+            print(f"✗ {e}")
+            print("  → REST API 키가 맞는지, 앱의 카카오맵(로컬) 사용 설정이 켜져 있는지 확인하세요.")
+            return 1
+        if not hit:
+            print("✗ 응답은 왔지만 좌표를 찾지 못했습니다.")
+            return 1
+        print(f"✓ 카카오 로컬 API 정상: 강남구 대치동 316 → 위도 {hit[0]}, 경도 {hit[1]}")
+        return 0
 
     geo = load_geo()
     todo = [c for cid, c in complexes_in_ledger(store.iter_all()).items()

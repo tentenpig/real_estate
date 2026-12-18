@@ -62,13 +62,42 @@ def run(client, todo, log, max_calls: int, flush_every: int = 100) -> int:
     return done
 
 
+def check() -> int:
+    key = os.environ.get("DATA_GO_KR_SERVICE_KEY")
+    if not key:
+        print("✗ DATA_GO_KR_SERVICE_KEY 가 비어 있습니다 (Secrets 이름 확인).")
+        return 2
+    kind = os.environ.get("DATA_GO_KR_APT_API", "detail")
+    ym = store.add_months(date.today().strftime("%Y%m"), -1)
+    client = Client(key, kind=kind)
+    print(f"키 길이 {len(key.strip())}자, API {'상세' if kind == 'detail' else '기본'} 자료, 강남구 {ym} 조회")
+    try:
+        rows = client.fetch_month("11680", ym)
+    except ApiError as e:
+        print(f"✗ 실거래가 API 호출 실패: {e}")
+        if "SERVICE_KEY_IS_NOT_REGISTERED" in str(e):
+            print("  → 키가 틀렸거나, 활용 승인 직후라 아직 반영 전입니다(보통 1~2시간).")
+        return 1
+    print(f"✓ 실거래가 API 정상: {len(rows)}건")
+    for r in rows[:3]:
+        print(f"  {r['ym']}{int(r['day'] or 0):02d} {r['dong']} {r['apt_name']} {r['area_m2']}㎡ {r['price']}만원"
+              f" (단지번호 {r['apt_seq'] or '없음'})")
+    if rows and not any(r["apt_seq"] for r in rows):
+        print("  ! 단지 일련번호가 없습니다: 상세 자료가 아니라 기본 자료 응답입니다.")
+    return 0
+
+
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--start", default=None, help="수집 시작 년월 YYYYMM (기본: 원장의 가장 이른 월, 없으면 200601)")
     ap.add_argument("--end", default=date.today().strftime("%Y%m"), help="수집 종료 년월 YYYYMM (기본: 이번 달)")
     ap.add_argument("--max-calls", type=int, default=9000, help="이번 실행의 API 호출 상한 (개발계정 일 10,000회)")
     ap.add_argument("--dry-run", action="store_true", help="수집 대상만 출력")
+    ap.add_argument("--check", action="store_true", help="인증키 점검: 강남구 지난달 1회만 호출하고 저장하지 않음")
     args = ap.parse_args(argv)
+
+    if args.check:
+        return check()
 
     log = store.load_log()
     start = args.start or (min(k[1] for k in log) if log else "200601")

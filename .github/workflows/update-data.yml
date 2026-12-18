@@ -14,6 +14,11 @@ on:
         description: "이번 실행의 API 호출 상한"
         required: false
         default: "9000"
+      check_only:
+        description: "인증키 점검만 (API 1회씩 호출, 저장·커밋 안 함)"
+        type: boolean
+        required: false
+        default: false
 
 permissions:
   contents: write
@@ -33,7 +38,19 @@ jobs:
           python-version: "3.12"
       - name: 테스트
         run: python -m unittest -v
+      - name: 인증키 점검
+        if: ${{ inputs.check_only }}
+        env:
+          DATA_GO_KR_SERVICE_KEY: ${{ secrets.DATA_GO_KR_SERVICE_KEY }}
+          DATA_GO_KR_APT_API: ${{ vars.DATA_GO_KR_APT_API || 'detail' }}
+          KAKAO_REST_API_KEY: ${{ secrets.KAKAO_REST_API_KEY }}
+        run: |
+          set +e
+          echo "== 국토교통부 실거래가 API =="; python -m etl.collect --check; a=$?
+          echo; echo "== 카카오 로컬 API =="; python -m etl.geocode --check; b=$?
+          [ $a -eq 0 ] && [ $b -eq 0 ]
       - name: 인증키 확인
+        if: ${{ !inputs.check_only }}
         env:
           DATA_GO_KR_SERVICE_KEY: ${{ secrets.DATA_GO_KR_SERVICE_KEY }}
         run: |
@@ -43,6 +60,7 @@ jobs:
           fi
       - name: 수집
         id: collect
+        if: ${{ !inputs.check_only }}
         env:
           DATA_GO_KR_SERVICE_KEY: ${{ secrets.DATA_GO_KR_SERVICE_KEY }}
           DATA_GO_KR_APT_API: ${{ vars.DATA_GO_KR_APT_API || 'detail' }}
