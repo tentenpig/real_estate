@@ -1,0 +1,62 @@
+name: 실거래가 데이터 갱신
+
+on:
+  schedule:
+    # 매주 월요일 06:17 KST. 미수집 월과 아직 확정되지 않은 최근 월만 다시 받는다.
+    - cron: "17 21 * * 0"
+  workflow_dispatch:
+    inputs:
+      start:
+        description: "수집 시작 년월 YYYYMM (최초 백필은 200601)"
+        required: false
+        default: "200601"
+      max_calls:
+        description: "이번 실행의 API 호출 상한"
+        required: false
+        default: "9000"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: update-data
+  cancel-in-progress: false
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    timeout-minutes: 300
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: 테스트
+        run: python -m unittest -v
+      - name: 인증키 확인
+        env:
+          DATA_GO_KR_SERVICE_KEY: ${{ secrets.DATA_GO_KR_SERVICE_KEY }}
+        run: |
+          if [ -z "$DATA_GO_KR_SERVICE_KEY" ]; then
+            echo "::error::저장소 Secrets에 DATA_GO_KR_SERVICE_KEY 가 없습니다. README의 '데이터 수집 설정'을 참고하세요."
+            exit 1
+          fi
+      - name: 수집
+        id: collect
+        env:
+          DATA_GO_KR_SERVICE_KEY: ${{ secrets.DATA_GO_KR_SERVICE_KEY }}
+        run: |
+          python -m etl.collect --start "${{ inputs.start || '200601' }}" --max-calls "${{ inputs.max_calls || '9000' }}"
+      # 수집이 중간에 실패해도 그때까지 받은 데이터는 저장한다.
+      - name: 집계
+        if: ${{ !cancelled() && steps.collect.outcome != 'skipped' }}
+        run: python -m etl.build
+      - name: 커밋
+        if: ${{ !cancelled() && steps.collect.outcome != 'skipped' }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data web/data/seoul.json
+          if git diff --cached --quiet; then echo "변경 없음"; exit 0; fi
+          git commit -m "data: 실거래가 갱신 $(date -u +%Y-%m-%d)"
+          git push

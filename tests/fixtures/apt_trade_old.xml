@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<response><header><resultCode>00</resultCode><resultMsg>NORMAL SERVICE.</resultMsg></header><body><items>
+<item><거래금액>    41,000</거래금액><건축년도>1988</건축년도><년>2006</년><법정동> 상계동</법정동><아파트>주공7</아파트><월>3</월><일>15</일><전용면적>59.39</전용면적><지번>738</지번><층>5</층></item>
+</items><numOfRows>1000</numOfRows><pageNo>1</pageNo><totalCount>1</totalCount></body></response>
