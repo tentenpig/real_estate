@@ -106,6 +106,7 @@ class Kakao:
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--max-calls", type=int, default=50000)
+    ap.add_argument("--max-minutes", type=float, default=None, help="이번 실행의 시간 상한(분)")
     ap.add_argument("--retry-failed", action="store_true", help="좌표를 못 찾았던 단지도 다시 시도")
     ap.add_argument("--check", action="store_true", help="인증키 점검: 주소 1건만 조회하고 저장하지 않음")
     args = ap.parse_args(argv)
@@ -140,11 +141,15 @@ def main(argv=None) -> int:
         return 2
     k = Kakao(key)
     stamp = store.today()
+    deadline = time.monotonic() + args.max_minutes * 60 if args.max_minutes else None
     found = 0
     try:
         for i, c in enumerate(todo, 1):
             if k.calls >= args.max_calls:
                 print("호출 상한 도달 — 다음 실행에서 이어서 진행합니다.")
+                break
+            if deadline and time.monotonic() > deadline:
+                print("시간 상한 도달 — 다음 실행에서 이어서 진행합니다.")
                 break
             hit = k.locate(c)
             lat, lng, method = hit if hit else ("", "", "fail")

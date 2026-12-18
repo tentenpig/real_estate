@@ -65,7 +65,7 @@ jobs:
           DATA_GO_KR_SERVICE_KEY: ${{ secrets.DATA_GO_KR_SERVICE_KEY }}
           DATA_GO_KR_APT_API: ${{ vars.DATA_GO_KR_APT_API || 'detail' }}
         run: |
-          python -m etl.collect --start "${{ inputs.start || '200601' }}" --max-calls "${{ inputs.max_calls || '9000' }}"
+          python -m etl.collect --start "${{ inputs.start || '200601' }}" --max-calls "${{ inputs.max_calls || '9000' }}" --max-minutes 200
       # 새로 등장한 단지만 좌표를 받는다. 카카오 키가 없으면 건너뛴다(지도 단지 단계만 비게 됨).
       - name: 단지 좌표
         if: ${{ !cancelled() && steps.collect.outcome != 'skipped' }}
@@ -75,7 +75,7 @@ jobs:
           if [ -z "$KAKAO_REST_API_KEY" ]; then
             echo "::warning::KAKAO_REST_API_KEY 가 없어 단지 좌표 수집을 건너뜁니다."
           else
-            python -m etl.geocode
+            python -m etl.geocode --max-minutes 60
           fi
       # 수집이 중간에 실패해도 그때까지 받은 데이터는 저장한다.
       - name: 집계

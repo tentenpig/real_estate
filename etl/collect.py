@@ -12,6 +12,7 @@ from __future__ import annotations
 import argparse
 import os
 import sys
+import time
 from datetime import date
 
 from . import store
@@ -34,7 +35,8 @@ def plan(log: dict, start: str, end: str, gus=SEOUL_GU) -> list[tuple[str, str]]
 MAX_CONSECUTIVE_FAILS = 15
 
 
-def run(client, todo, log, max_calls: int, flush_every: int = 100) -> int:
+def run(client, todo, log, max_calls: int, flush_every: int = 100, max_minutes: float | None = None) -> int:
+    deadline = time.monotonic() + max_minutes * 60 if max_minutes else None
     batch: dict = {}
     done = 0
     fails = consecutive = 0
@@ -50,6 +52,10 @@ def run(client, todo, log, max_calls: int, flush_every: int = 100) -> int:
         for g, ym in todo:
             if client.calls >= max_calls:
                 print(f"호출 예산({max_calls}) 소진 — 다음 실행에서 이어서 진행합니다.")
+                break
+            if deadline and time.monotonic() > deadline:
+                # 워크플로 실행 제한에 걸려 강제 종료되면 받은 데이터까지 잃으므로 스스로 멈춘다.
+                print(f"시간 예산({max_minutes:g}분) 소진 — 받은 데이터를 저장하고, 다음 실행에서 이어서 진행합니다.")
                 break
             try:
                 rows = client.fetch_month(g, ym)
@@ -109,6 +115,7 @@ def main(argv=None) -> int:
     ap.add_argument("--start", default=None, help="수집 시작 년월 YYYYMM (기본: 원장의 가장 이른 월, 없으면 200601)")
     ap.add_argument("--end", default=date.today().strftime("%Y%m"), help="수집 종료 년월 YYYYMM (기본: 이번 달)")
     ap.add_argument("--max-calls", type=int, default=9000, help="이번 실행의 API 호출 상한 (개발계정 일 10,000회)")
+    ap.add_argument("--max-minutes", type=float, default=None, help="이번 실행의 수집 시간 상한(분)")
     ap.add_argument("--dry-run", action="store_true", help="수집 대상만 출력")
     ap.add_argument("--check", action="store_true", help="인증키 점검: 강남구 지난달 1회만 호출하고 저장하지 않음")
     args = ap.parse_args(argv)
@@ -131,7 +138,7 @@ def main(argv=None) -> int:
     client = Client(key, kind=kind)
     print(f"API: {'상세' if kind == 'detail' else '기본'} 자료")
     try:
-        done = run(client, todo, log, args.max_calls)
+        done = run(client, todo, log, args.max_calls, max_minutes=args.max_minutes)
     except ApiError as e:
         print(f"오류: {e}", file=sys.stderr)
         return 1

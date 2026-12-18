@@ -136,6 +136,22 @@ class RunTest(unittest.TestCase):
         rep.assert_called_once()
 
 
+class DeadlineTest(unittest.TestCase):
+    def test_stops_at_time_budget(self):
+        class Ok:
+            calls = 0
+
+            def fetch_month(self, g, ym):
+                self.calls += 1
+                return [row(g, ym, 10000)]
+
+        log = {}
+        with mock.patch.object(store, "replace_months"), mock.patch.object(store, "save_log"), \
+                mock.patch.object(collect.time, "monotonic", side_effect=[0, 0, 0, 10_000]):
+            n = collect.run(Ok(), [("11110", "202403"), ("11110", "202402"), ("11110", "202401")], log, 100, max_minutes=1)
+        self.assertEqual(n, 2)
+
+
 class SkipTest(unittest.TestCase):
     def test_network_error_skips_month(self):
         class Flaky:

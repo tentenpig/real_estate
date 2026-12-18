@@ -134,8 +134,8 @@ def parse_page(xml_text: str, sgg_cd: str, ym: str) -> Page:
 
 
 class Client:
-    def __init__(self, service_key: str, pause: float = 0.05, retries: int = 5, kind: str = "detail",
-                 timeout: float = 60):
+    def __init__(self, service_key: str, pause: float = 0.05, retries: int = 4, kind: str = "detail",
+                 timeout: float = 30):
         self.timeout = timeout
         self.endpoint = ENDPOINTS[kind]
         # 포털의 'Encoding' 키를 넣어도 동작하도록 한 번 디코딩한다.
@@ -157,7 +157,7 @@ class Client:
                 return body
             except (urllib.error.URLError, TimeoutError, ConnectionError, OSError) as e:
                 last = e
-                time.sleep(min(60, 3 * 2 ** attempt))
+                time.sleep(3 * 2 ** attempt)
         raise NetworkError(f"요청 실패: {last}")
 
     def fetch_month(self, sgg_cd: str, ym: str) -> list[dict]:
