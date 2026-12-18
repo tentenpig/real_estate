@@ -15,7 +15,7 @@ import sys
 from datetime import date
 
 from . import store
-from .api import ApiError, Client, QuotaExceeded
+from .api import ApiError, Client, NetworkError, QuotaExceeded
 from .regions import SEOUL_GU
 
 
@@ -31,9 +31,13 @@ def plan(log: dict, start: str, end: str, gus=SEOUL_GU) -> list[tuple[str, str]]
     return todo
 
 
+MAX_CONSECUTIVE_FAILS = 15
+
+
 def run(client, todo, log, max_calls: int, flush_every: int = 100) -> int:
     batch: dict = {}
     done = 0
+    fails = consecutive = 0
     stamp = store.today()
 
     def flush():
@@ -47,7 +51,18 @@ def run(client, todo, log, max_calls: int, flush_every: int = 100) -> int:
             if client.calls >= max_calls:
                 print(f"호출 예산({max_calls}) 소진 — 다음 실행에서 이어서 진행합니다.")
                 break
-            rows = client.fetch_month(g, ym)
+            try:
+                rows = client.fetch_month(g, ym)
+            except NetworkError as e:
+                # 이 구·월은 기록하지 않고 넘어간다 → 다음 실행에서 다시 시도
+                fails += 1
+                consecutive += 1
+                print(f"  건너뜀 {ym} {SEOUL_GU[g]}: {e}", flush=True)
+                if consecutive >= MAX_CONSECUTIVE_FAILS:
+                    print(f"연속 {consecutive}회 실패 — API 서버 문제로 보고 중단합니다.")
+                    break
+                continue
+            consecutive = 0
             batch[(g, ym)] = rows
             log[(g, ym)] = {"sgg_cd": g, "ym": ym, "n": str(len(rows)), "fetched_at": stamp}
             done += 1
@@ -59,6 +74,8 @@ def run(client, todo, log, max_calls: int, flush_every: int = 100) -> int:
         print(f"중단: {e}")
     finally:
         flush()
+    if fails:
+        print(f"응답 없음으로 건너뛴 구·월 {fails}개 — 다음 실행에서 다시 받습니다.")
     return done
 
 

@@ -37,6 +37,10 @@ class QuotaExceeded(ApiError):
     pass
 
 
+class NetworkError(ApiError):
+    """재시도 후에도 응답이 없음 (시간 초과 등). 해당 구·월만 건너뛰고 다음 실행에서 다시 받는다."""
+
+
 @dataclass
 class Page:
     rows: list[dict]
@@ -130,7 +134,9 @@ def parse_page(xml_text: str, sgg_cd: str, ym: str) -> Page:
 
 
 class Client:
-    def __init__(self, service_key: str, pause: float = 0.05, retries: int = 4, kind: str = "detail"):
+    def __init__(self, service_key: str, pause: float = 0.05, retries: int = 5, kind: str = "detail",
+                 timeout: float = 60):
+        self.timeout = timeout
         self.endpoint = ENDPOINTS[kind]
         # 포털의 'Encoding' 키를 넣어도 동작하도록 한 번 디코딩한다.
         self.key = urllib.parse.unquote(service_key.strip())
@@ -145,14 +151,14 @@ class Client:
         for attempt in range(self.retries):
             try:
                 self.calls += 1
-                with urllib.request.urlopen(url, timeout=30) as resp:
+                with urllib.request.urlopen(url, timeout=self.timeout) as resp:
                     body = resp.read().decode("utf-8")
                 time.sleep(self.pause)
                 return body
-            except (urllib.error.URLError, TimeoutError, ConnectionError) as e:
+            except (urllib.error.URLError, TimeoutError, ConnectionError, OSError) as e:
                 last = e
-                time.sleep(2 ** attempt)
-        raise ApiError(f"요청 실패: {last}")
+                time.sleep(min(60, 3 * 2 ** attempt))
+        raise NetworkError(f"요청 실패: {last}")
 
     def fetch_month(self, sgg_cd: str, ym: str) -> list[dict]:
         rows: list[dict] = []

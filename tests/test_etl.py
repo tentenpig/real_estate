@@ -136,5 +136,37 @@ class RunTest(unittest.TestCase):
         rep.assert_called_once()
 
 
+class SkipTest(unittest.TestCase):
+    def test_network_error_skips_month(self):
+        class Flaky:
+            calls = 0
+
+            def fetch_month(self, g, ym):
+                self.calls += 1
+                if ym == "202401":
+                    raise api.NetworkError("timed out")
+                return [row(g, ym, 10000)]
+
+        log = {}
+        with mock.patch.object(store, "replace_months"), mock.patch.object(store, "save_log"):
+            n = collect.run(Flaky(), [("11110", "202402"), ("11110", "202401"), ("11140", "202402")], log, 100)
+        self.assertEqual(n, 2)
+        self.assertNotIn(("11110", "202401"), log)  # 다음 실행에서 다시 수집 대상
+
+    def test_many_consecutive_failures_stop(self):
+        class Down:
+            calls = 0
+
+            def fetch_month(self, g, ym):
+                self.calls += 1
+                raise api.NetworkError("timed out")
+
+        todo = [("11110", f"2024{m:02d}") for m in range(1, 13)] * 3
+        with mock.patch.object(store, "replace_months"), mock.patch.object(store, "save_log"):
+            d = Down()
+            collect.run(d, todo, {}, 1000)
+        self.assertEqual(d.calls, collect.MAX_CONSECUTIVE_FAILS)
+
+
 if __name__ == "__main__":
     unittest.main()
