@@ -50,7 +50,36 @@
     return cxPromise;
   }
 
-  const state = { metric: "ppy", yi: years.length - 1, sel: SEOUL, playing: null };
+  const state = { metric: "ppy", yi: years.length - 1, sel: SEOUL, playing: null, filter: { age: new Set(), hh: new Set() } };
+
+  // ---- 단지 조건 필터 (연식, 세대수) ----
+  // 필터를 켜면 조건에 맞는 단지만 지도에 남기고, 서울·자치구·법정동 값도 그 단지들로 다시 계산한다
+  // (단지별 연간 중위가를 거래 건수로 가중한 중위값: 원래 집계와 비슷하지만 근사값).
+  const NOW = +years.at(-1);
+  const FILTERS = {
+    age: { title: "연식", note: `${NOW}년 기준`, opts: [
+      { k: "a5", label: "5년 이내", lo: 0, hi: 5 }, { k: "a10", label: "6~10년", lo: 6, hi: 10 },
+      { k: "a20", label: "11~20년", lo: 11, hi: 20 }, { k: "a30", label: "21~30년", lo: 21, hi: 30 },
+      { k: "a99", label: "30년 초과", lo: 31, hi: 999 }] },
+    hh: { title: "세대수", note: "", opts: [
+      { k: "h0", label: "300세대 미만", lo: 0, hi: 299 }, { k: "h300", label: "300~999", lo: 300, hi: 999 },
+      { k: "h1000", label: "1,000~1,999", lo: 1000, hi: 1999 }, { k: "h2000", label: "2,000세대 이상", lo: 2000, hi: 1e9 }] },
+  };
+  const MIN_N = { seoul: 5, gu: 5, dong: 3 };
+  const filterOn = () => state.filter.age.size > 0 || state.filter.hh.size > 0;
+  const inBucket = (group, v) => [...state.filter[group]].some((k) => { const o = FILTERS[group].opts.find((x) => x.k === k); return v >= o.lo && v <= o.hi; });
+  function passes(c) {
+    if (state.filter.age.size && (c.build_year == null || !inBucket("age", NOW - c.build_year))) return false;
+    if (state.filter.hh.size && (c.hh == null || !inBucket("hh", c.hh))) return false;
+    return true;
+  }
+  function wmedian(pairs) {  // [[값, 가중치]]
+    pairs.sort((a, b) => a[0] - b[0]);
+    const half = d3.sum(pairs, (p) => p[1]) / 2;
+    let acc = 0;
+    for (const [v, w] of pairs) { acc += w; if (acc >= half) return v; }
+    return null;
+  }
 
   const ppy = (e, i) => e.ppy[i] ?? null;
   const cnt = (e, i) => e.n[i] ?? 0;
@@ -64,7 +93,8 @@
     const k = kind + m;
     if (scales[k]) return scales[k];
     const pool = kind === "gu" ? GU.map((c) => ent[`gu:${c}`]) : Object.values(ent).filter((e) => e.kind === kind);
-    const all = pool.flatMap((e) => years.map((_, i) => value(e, i, m))).filter((v) => v != null).sort(d3.ascending);
+    const raw = (e) => (e.ppy0 ? { ...e, ppy: e.ppy0, n: e.n0 } : e);  // 색 척도는 필터와 무관하게 원래 값으로 고정
+    const all = pool.flatMap((e) => years.map((_, i) => value(raw(e), i, m))).filter((v) => v != null).sort(d3.ascending);
     if (!all.length) return (scales[k] = d3.scaleSequential([0, 1], d3.interpolateRgbBasis(BLUE)));
     if (m === "yoy") {
       const cap = kind === "gu" ? 30 : 50;
@@ -162,7 +192,7 @@
     cxLayer.show(true); cxLabels.show(true);
     const i = state.yi;
     // 해당 연도 거래가 없는 단지는 작게, 회색으로
-    const vis = cxList.filter((e) => map.inView(e.lat, e.lng, 0.25));
+    const vis = cxList.filter((e) => passes(e) && map.inView(e.lat, e.lng, 0.25));
     const labelled = map.zoom() >= Z_CX_LABEL ? vis.filter((e) => value(e, i) != null).sort((a, z) => cnt(z, i) - cnt(a, i)).slice(0, 250) : [];
     const labelSet = new Set(labelled);
     for (const e of vis) {
@@ -313,7 +343,7 @@
     $("#crumbs").querySelectorAll("button").forEach((b) => b.addEventListener("click", () => focus(path[+b.dataset.k])));
     $("#detail-name").textContent = `${e.name} · ${years[i]}`;
     $("#detail-sub").textContent = e.kind === "cx"
-      ? `${data.regions[e.sgg].name} ${e.dong} ${e.jibun || ""}${e.build_year ? ` · ${e.build_year}년 준공` : ""}` : "";
+      ? `${data.regions[e.sgg].name} ${e.dong} ${e.jibun || ""}${e.build_year ? ` · ${e.build_year}년 준공` : ""}${e.hh ? ` · ${fmt(e.hh)}세대` : ""}${e.bldg ? ` ${e.bldg}개 동` : ""}` : "";
     const y = yoy(e, i);
     $("#tiles").innerHTML = `
       <div class="tile"><div class="k">평당 중위가</div><div class="v">${won(ppy(e, i))}<small> 만원</small></div></div>
@@ -327,7 +357,9 @@
     drawChart(series);
 
     let extra = "";
-    if (e.bands) {
+    if (e.bands && filterOn()) {
+      extra = `<p class="sub" style="margin-top:14px">필터 적용 중: 값은 조건에 맞는 단지만으로 다시 계산한 근사값입니다 (면적대별 표시는 생략).</p>`;
+    } else if (e.bands) {
       const names = { small: "60㎡ 이하", mid: "60~85㎡", large: "85㎡ 초과" };
       const bmax = d3.max(Object.values(e.bands).flat()) || 1;
       extra = `<h3>면적대별 평당 중위가 (${years[i]})</h3><div class="bands">` + Object.entries(names).map(([k, n]) => {
@@ -352,7 +384,7 @@
     else if (e.kind === "gu") { rows = Object.values(ent).filter((d) => d.kind === "dong" && d.sgg === e.sgg); title = `${e.name} 법정동 순위`; col = "법정동"; }
     else {
       const dk = e.kind === "dong" ? e : dongOf(e);
-      rows = (cxList || []).filter((c) => c.sgg === e.sgg && c.dong === (dk ? dk.name : e.dong));
+      rows = (cxList || []).filter((c) => c.sgg === e.sgg && c.dong === (dk ? dk.name : e.dong) && (passes(c) || c === e));
       title = `${data.regions[e.sgg].name} ${dk ? dk.name : e.dong} 단지 순위`; col = "단지";
       if (!cxList) title += " (불러오는 중…)";
     }
@@ -364,6 +396,52 @@
     tb.html((d, k) => `<td>${k + 1}</td><td>${d.name}</td><td class="num">${won(ppy(d, i))}만원</td>
       <td class="num ${yoy(d, i) > 0 ? "up" : yoy(d, i) < 0 ? "down" : ""}">${pct(yoy(d, i))}</td><td class="num">${fmt(cnt(d, i))}</td>`);
     tb.order();
+  }
+
+  async function applyFilter() {
+    const aggs = Object.values(ent).filter((e) => e.kind === "seoul" || e.kind === "gu" || e.kind === "dong");
+    for (const e of aggs) { e.ppy0 ??= e.ppy; e.n0 ??= e.n; }
+    if (!filterOn()) {
+      for (const e of aggs) { e.ppy = e.ppy0; e.n = e.n0; }
+    } else {
+      await loadCx();
+      const groups = new Map(aggs.map((e) => [e, []]));
+      for (const c of cxList) {
+        if (!passes(c)) continue;
+        groups.get(SEOUL).push(c);
+        const g = guOf(c), d = dongOf(c);
+        if (g) groups.get(g).push(c);
+        if (d && groups.has(d)) groups.get(d).push(c);
+      }
+      for (const [e, list] of groups) {
+        e.n = years.map((_, i) => d3.sum(list, (c) => c.n[i] || 0));
+        e.ppy = years.map((_, i) => {
+          if (e.n[i] < MIN_N[e.kind]) return null;
+          return wmedian(list.filter((c) => c.ppy[i] != null && c.n[i]).map((c) => [c.ppy[i], c.n[i]]));
+        });
+      }
+    }
+    renderFilterBar();
+    render();
+  }
+
+  function renderFilterBar() {
+    const nHH = data.meta.complexes_households ?? 0;
+    const box = $("#filters");
+    box.innerHTML = Object.entries(FILTERS).map(([g, f]) => {
+      const off = g === "hh" && nHH === 0;
+      return `<div class="fgroup" role="group" aria-label="${f.title}"><span class="flabel">${f.title}${f.note ? ` <small>${f.note}</small>` : ""}</span>` +
+        f.opts.map((o) => `<button class="chip" data-g="${g}" data-k="${o.k}" aria-pressed="${state.filter[g].has(o.k)}"${off ? " disabled" : ""}>${o.label}</button>`).join("") +
+        (off ? `<small class="fnote">세대수 정보 준비 중</small>` : "") + "</div>";
+    }).join("") + (filterOn()
+      ? `<div class="fstatus">조건에 맞는 단지 ${fmt(cxList.filter(passes).length)}곳${state.filter.hh.size ? ` · 세대수 정보가 있는 단지 ${fmt(nHH)}곳 중` : ""} <button class="linkbtn" id="freset">필터 해제</button></div>`
+      : "");
+    box.querySelectorAll(".chip").forEach((b) => b.addEventListener("click", () => {
+      const set = state.filter[b.dataset.g];
+      set.has(b.dataset.k) ? set.delete(b.dataset.k) : set.add(b.dataset.k);
+      applyFilter();
+    }));
+    $("#freset")?.addEventListener("click", () => { state.filter.age.clear(); state.filter.hh.clear(); applyFilter(); });
   }
 
   function render() {
@@ -380,5 +458,6 @@
   $("#app").hidden = false;
   map.resize();
   addEventListener("resize", () => renderDetail());
+  renderFilterBar();
   render();
 })();

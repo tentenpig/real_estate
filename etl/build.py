@@ -20,6 +20,7 @@ from pathlib import Path
 from statistics import median
 
 from . import store
+from . import kapt
 from .geocode import complex_id, load_geo
 from .regions import SEOUL_GU
 
@@ -41,8 +42,9 @@ def summarize(ppys: list[float], prices: list[float], min_n: int = MIN_N["gu"]) 
     return {"n": n, "ppy": round(median(ppys), 1), "price": round(median(prices))}
 
 
-def build(rows, log: dict, geo: dict | None = None) -> tuple[dict, dict]:
+def build(rows, log: dict, geo: dict | None = None, kapt_rows: dict | None = None) -> tuple[dict, dict]:
     geo = geo or {}
+    kidx = kapt.index(kapt_rows or {})
     # 원장은 연도 순으로 읽히므로 연도가 바뀔 때마다 요약하고 비워 메모리를 아낀다.
     # key: (level, id, period, band)
     acc: dict = defaultdict(lambda: ([], []))
@@ -79,6 +81,8 @@ def build(rows, log: dict, geo: dict | None = None) -> tuple[dict, dict]:
         recent[cid].append([f"{ym}{int(r['day'] or 0):02d}", round(area, 1), r["floor"], int(price)])
         if r.get("jibun"):
             cx_meta[cid]["jibun"] = r["jibun"].strip()
+        if r.get("road_name"):
+            cx_meta[cid]["road"] = r["road_name"].strip()
 
         keys = [("gu", rg, p, b) for rg in (g, "seoul") for p in (ym, y) for b in ("all", band(area))]
         keys += [("dong", dk, y, "all"), ("cx", cid, y, "all")]
@@ -133,6 +137,11 @@ def build(rows, log: dict, geo: dict | None = None) -> tuple[dict, dict]:
             "ppy": [s["ppy"] for s in ys], "n": [s["n"] for s in ys],
             "recent": list(recent[cid])[::-1],
         })
+        k = kapt.match(kidx, m["sgg"], m["dong"], m.get("jibun", ""), m.get("road", ""), m["name"])
+        if k and k.get("households", "").isdigit():
+            items[-1]["hh"] = int(k["households"])
+            if k.get("dongs", "").isdigit():
+                items[-1]["bldg"] = int(k["dongs"])
     items.sort(key=lambda c: c["id"])
 
     dongs = {}
@@ -157,6 +166,7 @@ def build(rows, log: dict, geo: dict | None = None) -> tuple[dict, dict]:
         "months_in_year": months_in_year,
         "complexes": len(cx_meta),
         "complexes_located": len(items),
+        "complexes_households": sum(1 for c in items if "hh" in c),
     }
     seoul = {"meta": meta, "years": years, "months": months, "regions": regions, "dongs": dongs}
     complexes = {"years": years, "fields": {"recent": ["yyyymmdd", "area_m2", "floor", "price"]}, "items": items}
@@ -167,7 +177,7 @@ def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("--out-dir", type=Path, default=OUT_DIR)
     args = ap.parse_args(argv)
-    seoul, complexes = build(store.iter_all(), store.load_log(), load_geo())
+    seoul, complexes = build(store.iter_all(), store.load_log(), load_geo(), kapt.load())
     args.out_dir.mkdir(parents=True, exist_ok=True)
     for name, obj in (("seoul.json", seoul), ("complexes.json", complexes)):
         (args.out_dir / name).write_text(json.dumps(obj, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")

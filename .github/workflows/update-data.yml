@@ -50,6 +50,7 @@ jobs:
           set +e
           echo "== 국토교통부 실거래가 API =="; python -m etl.collect --check; a=$?
           echo; echo "== 카카오 로컬 API =="; python -m etl.geocode --check; b=$?
+          echo; echo "== 공동주택 단지 정보 API (세대수, 선택) =="; python -m etl.kapt --check || echo "::warning::세대수 API를 쓸 수 없습니다 (활용신청 확인)"
           [ $a -eq 0 ] && [ $b -eq 0 ]
       - name: 인증키 확인
         if: ${{ !inputs.check_only }}
@@ -79,6 +80,13 @@ jobs:
           else
             python -m etl.geocode --max-minutes 60
           fi
+      # 세대수·동수 (K-apt). 활용신청이 안 됐거나 실패해도 나머지는 계속한다.
+      - name: 단지 세대수
+        if: ${{ !cancelled() && steps.collect.outcome != 'skipped' }}
+        continue-on-error: true
+        env:
+          DATA_GO_KR_SERVICE_KEY: ${{ secrets.DATA_GO_KR_SERVICE_KEY }}
+        run: python -m etl.kapt --max-minutes 20
       # 수집이 중간에 실패해도 그때까지 받은 데이터는 저장한다.
       - name: 집계
         if: ${{ !cancelled() && steps.collect.outcome != 'skipped' }}

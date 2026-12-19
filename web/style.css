@@ -126,3 +126,14 @@ td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
 .kdot div:hover { filter: brightness(1.1); }
 /* 카카오맵은 밝은 지도뿐이라, 지도 위 요소는 다크 모드에서도 밝은 색으로 */
 .map-wrap.light-map { --surface-1: #ffffff; --text-primary: #191919; --text-secondary: #666666; --border: #e3e3e0; --stroke: #ffffff; color: var(--text-primary); }
+
+/* 단지 조건 필터 */
+.filters { display: flex; flex-wrap: wrap; gap: 8px 20px; align-items: center; margin: -4px 0 14px; font-size: 13px; }
+.fgroup { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.flabel { color: var(--text-secondary); margin-right: 2px; }
+.flabel small, .fnote { color: var(--text-secondary); font-size: 11px; }
+.chip { border: 1px solid var(--border); background: var(--surface-1); color: var(--text-primary); border-radius: 999px; padding: 5px 11px; font: inherit; font-size: 12px; cursor: pointer; }
+.chip[aria-pressed="true"] { background: var(--text-primary); color: var(--surface-1); border-color: var(--text-primary); }
+.chip:disabled { opacity: .45; cursor: not-allowed; }
+.fstatus { color: var(--text-secondary); font-size: 12px; }
+.linkbtn { border: 0; background: none; color: var(--series-1); cursor: pointer; font: inherit; padding: 0 0 0 6px; }
