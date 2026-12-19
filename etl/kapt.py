@@ -14,6 +14,7 @@ from __future__ import annotations
 
 import argparse
 import csv
+import http.client
 import json
 import os
 import re
@@ -78,8 +79,9 @@ def pick(d: dict, *keys: str) -> str:
 
 
 class Client:
-    def __init__(self, key: str, timeout: float = 30, pause: float = 0.05):
+    def __init__(self, key: str, timeout: float = 30, pause: float = 0.05, retries: int = 4):
         self.key = urllib.parse.unquote(key)
+        self.retries = retries
         self.timeout, self.pause = timeout, pause
         self.list_op = self.basis_op = None
         self.calls = 0
@@ -87,19 +89,22 @@ class Client:
     def _get(self, svc: str, op: str, params: dict) -> str:
         q = urllib.parse.urlencode({"serviceKey": self.key, **params})
         url = f"{BASE}/{svc}/{op}?{q}"
-        for attempt in range(4):
+        last = "응답 없음"
+        for attempt in range(self.retries):
             try:
                 self.calls += 1
                 with urllib.request.urlopen(url, timeout=self.timeout) as r:
                     time.sleep(self.pause)
                     return r.read().decode("utf-8", "replace")
             except urllib.error.HTTPError as e:
-                if e.code in (404, 500) and attempt == 0:
-                    raise KaptError(f"HTTP {e.code}") from e
-                time.sleep(3 * 2 ** attempt)
-            except (urllib.error.URLError, TimeoutError) as e:
-                time.sleep(3 * 2 ** attempt)
-        raise KaptError("응답 없음")
+                body = e.read().decode("utf-8", "replace")[:300].replace("\n", " ")
+                last = f"HTTP {e.code} {body}"
+                if e.code in (400, 401, 403, 404):
+                    break
+            except (urllib.error.URLError, http.client.HTTPException, OSError) as e:
+                last = f"{type(e).__name__}: {e}"
+            time.sleep(min(30, 3 * 2 ** attempt))
+        raise KaptError(last)
 
     def _try(self, ops, attr, params):
         """처음에는 후보 주소를 차례로 시도하고, 응답한 주소를 기억한다."""
@@ -215,19 +220,36 @@ def main(argv=None) -> int:
         return 2
     cli = Client(key)
     if args.check:
-        try:
-            lst = cli.complexes("11680")
-            print(f"단지 목록 OK ({'/'.join(cli.list_op)}): 강남구 {len(lst)}개, 항목 {sorted(lst[0]) if lst else []}")
-            code = pick(lst[0], "kaptCode") if lst else ""
-            info = cli.basis(code) if code else {}
-            print(f"기본 정보 OK ({'/'.join(cli.basis_op or ('?',))}): 항목 {sorted(info)}")
-            print("예시:", to_row(code, lst[0] if lst else {}, info, "11680"))
-            return 0
-        except KaptError as e:
-            print(f"실패: {e}", file=sys.stderr)
+        cli.retries = 2
+        ok = True
+        print("단지 목록 API:")
+        lst = []
+        for svc, op in LIST_OPS:
+            try:
+                lst, total = parse_items(cli._get(svc, op, {"sigunguCode": "11680", "pageNo": 1, "numOfRows": 10}))
+                print(f"  ✓ {svc}/{op}: 강남구 {total}개, 항목 {sorted(lst[0]) if lst else []}")
+                break
+            except (KaptError, ET.ParseError, json.JSONDecodeError) as e:
+                print(f"  ✗ {svc}/{op}: {e}")
+        else:
+            ok = False
+        code = pick(lst[0], "kaptCode") if lst else "A13510002"
+        print(f"기본 정보 API (단지코드 {code}):")
+        for svc, op in BASIS_OPS:
+            try:
+                items, _ = parse_items(cli._get(svc, op, {"kaptCode": code}))
+                info = items[0] if items else {}
+                print(f"  ✓ {svc}/{op}: 항목 {sorted(info)}")
+                print("  예시:", to_row(code, lst[0] if lst else {}, info, "11680"))
+                break
+            except (KaptError, ET.ParseError, json.JSONDecodeError) as e:
+                print(f"  ✗ {svc}/{op}: {e}")
+        else:
+            ok = False
+        if not ok:
             print("공공데이터포털에서 '국토교통부_공동주택 단지 목록제공 서비스'와 "
                   "'국토교통부_공동주택 기본 정보제공 서비스' 활용신청이 승인됐는지 확인하세요.", file=sys.stderr)
-            return 1
+        return 0 if ok else 1
 
     deadline = time.time() + args.max_minutes * 60 if args.max_minutes else None
     rows = load()
