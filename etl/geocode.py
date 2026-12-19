@@ -19,7 +19,7 @@ import urllib.parse
 import urllib.request
 
 from . import store
-from .regions import SEOUL_GU
+from .regions import REGIONS, full_name
 
 GEO_FILE = store.ROOT / "data" / "complexes_geo.csv"
 GEO_FIELDS = ["cid", "sgg_cd", "dong", "jibun", "road", "apt_name", "lat", "lng", "method", "fetched_at"]
@@ -86,19 +86,20 @@ class Kakao:
         return []
 
     def locate(self, c: dict) -> tuple[str, str, str] | None:
-        gu = SEOUL_GU.get(c["sgg_cd"], "")
+        gu = REGIONS.get(c["sgg_cd"], "")
+        full = full_name(c["sgg_cd"]) if gu else ""
         if c["jibun"]:
-            docs = self._get("address", f"서울특별시 {gu} {c['dong']} {c['jibun']}")
+            docs = self._get("address", f"{full} {c['dong']} {c['jibun']}")
             if docs:
                 return docs[0]["y"], docs[0]["x"], "address"
         if c.get("road"):
-            docs = self._get("address", f"서울특별시 {gu} {c['road']}")
+            docs = self._get("address", f"{full} {c['road']}")
             if docs:
                 return docs[0]["y"], docs[0]["x"], "road"
         # 주소로 못 찾으면 단지명으로 검색, 같은 구 안의 아파트 결과만 채택
         docs = self._get("keyword", f"{gu} {c['dong']} {c['apt_name']} 아파트")
         for d in docs:
-            if gu in d.get("address_name", "") and "아파트" in d.get("category_name", ""):
+            if gu.split()[-1] in d.get("address_name", "") and "아파트" in d.get("category_name", ""):
                 return d["y"], d["x"], "keyword"
         return None
 

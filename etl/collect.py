@@ -17,10 +17,10 @@ from datetime import date
 
 from . import store
 from .api import ApiError, Client, NetworkError, QuotaExceeded
-from .regions import SEOUL_GU
+from .regions import REGIONS
 
 
-def plan(log: dict, start: str, end: str, gus=SEOUL_GU) -> list[tuple[str, str]]:
+def plan(log: dict, start: str, end: str, gus=REGIONS) -> list[tuple[str, str]]:
     todo = [
         (g, ym)
         for ym in store.month_range(start, end)
@@ -63,7 +63,7 @@ def run(client, todo, log, max_calls: int, flush_every: int = 100, max_minutes: 
                 # 이 구·월은 기록하지 않고 넘어간다 → 다음 실행에서 다시 시도
                 fails += 1
                 consecutive += 1
-                print(f"  건너뜀 {ym} {SEOUL_GU[g]}: {e}", flush=True)
+                print(f"  건너뜀 {ym} {REGIONS[g]}: {e}", flush=True)
                 if consecutive >= MAX_CONSECUTIVE_FAILS:
                     print(f"연속 {consecutive}회 실패 — API 서버 문제로 보고 중단합니다.")
                     break
@@ -73,7 +73,7 @@ def run(client, todo, log, max_calls: int, flush_every: int = 100, max_minutes: 
             log[(g, ym)] = {"sgg_cd": g, "ym": ym, "n": str(len(rows)), "fetched_at": stamp}
             done += 1
             if done % 25 == 0:
-                print(f"  {done}/{len(todo)}  {ym} {SEOUL_GU[g]}  {len(rows)}건  (호출 {client.calls})", flush=True)
+                print(f"  {done}/{len(todo)}  {ym} {REGIONS[g]}  {len(rows)}건  (호출 {client.calls})", flush=True)
             if len(batch) >= flush_every:
                 flush()
     except QuotaExceeded as e:

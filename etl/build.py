@@ -22,7 +22,7 @@ from statistics import median
 from . import store
 from . import kapt
 from .geocode import complex_id, load_geo
-from .regions import SEOUL_GU
+from .regions import NEARBY, REGIONS, SEOUL_GU
 
 PYEONG = 3.3058
 OUT_DIR = store.ROOT / "web" / "data"
@@ -63,7 +63,7 @@ def build(rows, log: dict, geo: dict | None = None, kapt_rows: dict | None = Non
         if r["ym"][:4] != cur_year:
             flush()
             cur_year = r["ym"][:4]
-        if r["cancel"] == "1" or r["sgg_cd"] not in SEOUL_GU:
+        if r["cancel"] == "1" or r["sgg_cd"] not in REGIONS:
             continue
         try:
             area, price = float(r["area_m2"]), float(r["price"])
@@ -84,7 +84,7 @@ def build(rows, log: dict, geo: dict | None = None, kapt_rows: dict | None = Non
         if r.get("road_name"):
             cx_meta[cid]["road"] = r["road_name"].strip()
 
-        keys = [("gu", rg, p, b) for rg in (g, "seoul") for p in (ym, y) for b in ("all", band(area))]
+        keys = [("gu", rg, p, b) for rg in ((g, "seoul") if g in SEOUL_GU else (g,)) for p in (ym, y) for b in ("all", band(area))]
         keys += [("dong", dk, y, "all"), ("cx", cid, y, "all")]
         for k in keys:
             a = acc[k]
@@ -104,10 +104,11 @@ def build(rows, log: dict, geo: dict | None = None, kapt_rows: dict | None = Non
         return [summ.get((level, rid, p, b), empty) for p in periods]
 
     regions = {}
-    for code, name in {"seoul": "서울 전체", **SEOUL_GU}.items():
+    for code, name in {"seoul": "서울 전체", **REGIONS}.items():
         mon = series("gu", code, months)
         regions[code] = {
             "name": name,
+            **({"group": "nearby"} if code in NEARBY else {}),
             "yearly": series("gu", code, years),
             "monthly": [s["ppy"] for s in mon],
             "monthly_n": [s["n"] for s in mon],

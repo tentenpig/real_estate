@@ -26,7 +26,7 @@ import urllib.request
 import xml.etree.ElementTree as ET
 
 from . import store
-from .regions import SEOUL_GU
+from .regions import REGIONS
 
 KAPT_FILE = store.ROOT / "data" / "kapt.csv"
 FIELDS = ["kapt_code", "name", "sgg_cd", "bjd_code", "addr", "road", "households", "dongs", "use_date", "fetched_at"]
@@ -254,14 +254,14 @@ def main(argv=None) -> int:
     deadline = time.time() + args.max_minutes * 60 if args.max_minutes else None
     rows = load()
     listed: dict[str, tuple[str, dict]] = {}
-    for g in SEOUL_GU:
+    for g in REGIONS:
         try:
             for it in cli.complexes(g):
                 code = pick(it, "kaptCode")
                 if code:
                     listed[code] = (g, it)
         except KaptError as e:
-            print(f"  {SEOUL_GU[g]} 목록 실패: {e}")
+            print(f"  {REGIONS[g]} 목록 실패: {e}")
     todo = [c for c in listed if c not in rows or not rows[c].get("households")]
     print(f"단지 목록 {len(listed)}개 · 세대수 받을 단지 {len(todo)}개 (저장된 {len(rows)}개)")
     done = fails = 0

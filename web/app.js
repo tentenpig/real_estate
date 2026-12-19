@@ -380,7 +380,7 @@
   function renderTable() {
     const e = state.sel, i = state.yi;
     let rows, title, col;
-    if (e.kind === "seoul") { rows = GU.map((c) => ent[`gu:${c}`]); title = "자치구 순위"; col = "자치구"; }
+    if (e.kind === "seoul") { rows = GU.map((c) => ent[`gu:${c}`]); title = "자치구·인근 시 순위"; col = "지역"; }
     else if (e.kind === "gu") { rows = Object.values(ent).filter((d) => d.kind === "dong" && d.sgg === e.sgg); title = `${e.name} 법정동 순위`; col = "법정동"; }
     else {
       const dk = e.kind === "dong" ? e : dongOf(e);
@@ -408,7 +408,7 @@
       const groups = new Map(aggs.map((e) => [e, []]));
       for (const c of cxList) {
         if (!passes(c)) continue;
-        groups.get(SEOUL).push(c);
+        if (c.sgg.startsWith("11")) groups.get(SEOUL).push(c);  // 서울 전체 = 서울 25개 구
         const g = guOf(c), d = dongOf(c);
         if (g) groups.get(g).push(c);
         if (d && groups.has(d)) groups.get(d).push(c);
