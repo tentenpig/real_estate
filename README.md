@@ -105,6 +105,16 @@ python -m http.server 8000 -d web
 처음 한 번 저장소 Settings → Pages → Build and deployment → Source를 **GitHub Actions**로 바꿔야 합니다.
 (비공개 저장소의 Pages는 GitHub 유료 플랜에서만 됩니다.)
 
+### 카카오맵
+
+`web/config.js`에 카카오 **JavaScript 키**가 있으면 카카오맵을, 없거나 불러오지 못하면 Leaflet + CARTO 지도를 씁니다(`web/mapview.js`).
+
+1. [카카오 개발자 콘솔](https://developers.kakao.com) → 내 애플리케이션 → 앱 키에서 **JavaScript 키**를 확인합니다(REST API 키와 다름).
+2. 같은 앱의 플랫폼 → Web → 사이트 도메인에 `https://tentenpig.github.io`를 등록합니다(로컬에서 볼 때는 `http://localhost:8000`도).
+3. 저장소 Settings → Secrets and variables → Actions → **Variables** 탭에 `KAKAO_JS_KEY`를 추가합니다. 배포 때 `config.js`에 들어갑니다.
+
+JavaScript 키는 원래 페이지 코드에 드러나는 키이고, 등록한 도메인에서만 동작합니다.
+
 ## 테스트
 
 ```bash

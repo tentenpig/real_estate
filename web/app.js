@@ -1,6 +1,6 @@
 /* 서울 아파트 시세 지도
  * 확대 단계에 따라 자치구(색칠) → 법정동(원) → 단지(원 + 가격 라벨)로 내려간다.
- * 데이터: data/seoul.json, data/complexes.json (etl.build 산출물), data/seoul_gu.geojson
+ * 데이터: data/seoul.json, data/complexes.json (etl.build 산출물), data/seoul_gu.json
  */
 (async function () {
   const $ = (s) => document.querySelector(s);
@@ -16,7 +16,7 @@
 
   let data, geo;
   try {
-    [data, geo] = await Promise.all([d3.json("data/seoul.json"), d3.json("data/seoul_gu.geojson")]);
+    [data, geo] = await Promise.all([d3.json("data/seoul.json"), d3.json("data/seoul_gu.json")]);
   } catch (e) { data = null; }
   if (!data || !data.years.length) { $("#meta").textContent = ""; $("#empty").hidden = false; return; }
 
@@ -88,108 +88,91 @@
       평당 중위가 ${won(ppy(e, i))}만원<br>전년 대비 ${pct(yoy(e, i))}<br>거래 ${fmt(cnt(e, i))}건`;
   }
 
-  // ---- 지도 ----
-  const map = L.map("map", { preferCanvas: true, minZoom: 10, maxZoom: 18, zoomSnap: 0.5 });
-  const tiles = dark ? "dark_all" : "light_all";
-  L.tileLayer(`https://{s}.basemaps.cartocdn.com/${tiles}/{z}/{x}/{y}{r}.png`, {
-    subdomains: "abcd", maxZoom: 19,
-    attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> &copy; <a href="https://carto.com/attributions">CARTO</a>',
-  }).addTo(map);
-  map.createPane("labels").style.zIndex = 650;
-  map.getPane("labels").style.pointerEvents = "none";
+  // ---- 지도 (카카오맵, 없으면 Leaflet: mapview.js) ----
+  const map = await MapView.create("map", { dark });
 
+  // 경계 범위 [[남, 서], [북, 동]]
+  const boundsOf = (rings) => {
+    const pts = rings.flat();
+    return [[d3.min(pts, (p) => p[1]), d3.min(pts, (p) => p[0])], [d3.max(pts, (p) => p[1]), d3.max(pts, (p) => p[0])]];
+  };
   const guByName = Object.fromEntries(GU.map((c) => [data.regions[c].name, ent[`gu:${c}`]]));
-  const guLayer = L.geoJSON(geo, {
-    style: () => ({ weight: 1.5, color: css("--stroke") }),
-    onEachFeature: (f, layer) => {
-      const e = guByName[f.properties.name];
-      f.properties.ent = e;
-      e.layer = layer;
-      e.center = (([lng, lat]) => [lat, lng])(d3.geoCentroid(f));
-      layer.on("click", () => { select(e); map.flyToBounds(layer.getBounds(), { maxZoom: Z_DONG + 0.5, duration: 0.6 }); });
-    },
-  }).addTo(map);
-  map.fitBounds(guLayer.getBounds(), { padding: [10, 10] });
-  const SEOUL_BOUNDS = guLayer.getBounds();
+  const guShapes = [];
+  for (const f of geo.features) {
+    const e = guByName[f.properties.name];
+    if (!e) continue;
+    const rings = f.geometry.type === "Polygon" ? f.geometry.coordinates : f.geometry.coordinates.flat();
+    e.bounds = boundsOf(rings);
+    e.center = (([lng, lat]) => [lat, lng])(d3.geoCentroid(f));
+    e.shape = map.polygon(rings, () => { select(e); map.fit(e.bounds, { maxZoom: Z_DONG + 0.5 }); });
+    guShapes.push(e);
+  }
+  const SEOUL_BOUNDS = [[d3.min(guShapes, (e) => e.bounds[0][0]), d3.min(guShapes, (e) => e.bounds[0][1])],
+                        [d3.max(guShapes, (e) => e.bounds[1][0]), d3.max(guShapes, (e) => e.bounds[1][1])]];
+  map.fit(SEOUL_BOUNDS);
 
-  const guLabels = L.layerGroup().addTo(map);
-  const dongLayer = L.layerGroup();
-  const dongLabels = L.layerGroup();
-  const cxLayer = L.layerGroup();
-  const cxLabels = L.layerGroup();
+  const guLabels = map.group(true);
+  const dongLayer = map.group(false);
+  const dongLabels = map.group(false);
+  const cxLayer = map.group(false);
+  const cxLabels = map.group(false);
 
-  const level = () => (map.getZoom() < Z_DONG ? "gu" : map.getZoom() < Z_CX ? "dong" : "cx");
-  const label = (cls, html, bg) => L.divIcon({ className: cls, html: bg ? `<div style="background:${bg};color:${inkOn(bg)}">${html}</div>` : `<div>${html}</div>`, iconSize: [0, 0] });
+  const level = () => (map.zoom() < Z_DONG ? "gu" : map.zoom() < Z_CX ? "dong" : "cx");
 
   function drawGu() {
     const lv = level();
-    guLayer.eachLayer((layer) => {
-      const e = layer.feature.properties.ent;
+    for (const e of guShapes) {
       const sel = state.sel === e || (state.sel.sgg === e.sgg && state.sel.kind !== "seoul");
       // 자치구 툴팁은 자치구 단계에서만 (동·단지 툴팁과 겹치지 않게)
-      if (lv === "gu" && !layer.getTooltip()) layer.bindTooltip(() => tipHtml(e), { sticky: true });
-      if (lv !== "gu" && layer.getTooltip()) layer.unbindTooltip();
-      layer.setStyle(lv === "gu"
-        ? { fillColor: fill(e), fillOpacity: 0.78, color: sel ? css("--text-primary") : css("--stroke"), weight: sel ? 3 : 1.5 }
+      e.shape.tooltip(lv === "gu" ? () => tipHtml(e) : null);
+      e.shape.style(lv === "gu"
+        ? { fillColor: fill(e), fillOpacity: 0.78, color: sel ? css("--text-primary") : css("--stroke"), weight: sel ? 3 : 1.5, opacity: 1 }
         : { fillColor: css("--text-secondary"), fillOpacity: sel ? 0 : 0.06, color: sel ? css("--text-primary") : css("--text-secondary"), weight: sel ? 2.5 : 1, opacity: 0.6 });
-    });
-    guLabels.clearLayers();
-    if (lv !== "gu") return;
-    for (const c of GU) {
-      const e = ent[`gu:${c}`];
-      L.marker(e.center, { icon: label("gu-label", `<b>${e.name}</b><span>${valueText(e)}</span>`), interactive: false, pane: "labels" }).addTo(guLabels);
     }
+    guLabels.clear();
+    if (lv !== "gu") return;
+    for (const e of guShapes) map.label(guLabels, e.center[0], e.center[1], "gu-label", `<b>${e.name}</b><span>${valueText(e)}</span>`);
   }
 
   const dongs = Object.values(ent).filter((e) => e.kind === "dong" && e.lat != null);
   function drawDong() {
-    dongLayer.clearLayers(); dongLabels.clearLayers();
-    if (level() !== "dong") { dongLayer.remove(); dongLabels.remove(); return; }
-    dongLayer.addTo(map);
+    dongLayer.clear(); dongLabels.clear();
+    if (level() !== "dong") { dongLayer.show(false); dongLabels.show(false); return; }
+    dongLayer.show(true);
     const nMax = d3.max(dongs, (e) => cnt(e, state.yi)) || 1;
     const r = d3.scaleSqrt([0, nMax], [5, 24]);
-    const showLabels = map.getZoom() >= Z_DONG + 1;
+    const showLabels = map.zoom() >= Z_DONG + 1;
+    dongLabels.show(showLabels);
     for (const e of dongs) {
       const sel = state.sel === e;
-      L.circleMarker([e.lat, e.lng], {
+      map.circle(dongLayer, e.lat, e.lng, {
         radius: r(cnt(e, state.yi)), fillColor: fill(e), fillOpacity: 0.85,
         color: sel ? css("--text-primary") : css("--stroke"), weight: sel ? 3 : 1.5,
-      }).bindTooltip(() => tipHtml(e), { sticky: true })
-        .on("click", () => { select(e); map.flyTo([e.lat, e.lng], Z_CX, { duration: 0.6 }); })
-        .addTo(dongLayer);
-      if (showLabels && cnt(e, state.yi)) {
-        L.marker([e.lat, e.lng], { icon: label("dong-label", `<b>${e.name}</b><span>${valueText(e)}</span>`), interactive: false, pane: "labels" }).addTo(dongLabels);
-      }
+      }, () => tipHtml(e), () => { select(e); map.flyTo(e.lat, e.lng, Z_CX); });
+      if (showLabels && cnt(e, state.yi)) map.label(dongLabels, e.lat, e.lng, "dong-label", `<b>${e.name}</b><span>${valueText(e)}</span>`);
     }
-    if (showLabels) dongLabels.addTo(map); else dongLabels.remove();
   }
 
   async function drawCx() {
-    cxLayer.clearLayers(); cxLabels.clearLayers();
-    if (level() !== "cx") { cxLayer.remove(); cxLabels.remove(); setLevelNote(); return; }
+    cxLayer.clear(); cxLabels.clear();
+    if (level() !== "cx") { cxLayer.show(false); cxLabels.show(false); setLevelNote(); return; }
     await loadCx();
     if (level() !== "cx") return;
-    cxLayer.addTo(map);
-    const b = map.getBounds().pad(0.25);
+    cxLayer.clear(); cxLabels.clear();
+    cxLayer.show(true); cxLabels.show(true);
     const i = state.yi;
     // 해당 연도 거래가 없는 단지는 작게, 회색으로
-    const vis = cxList.filter((e) => b.contains([e.lat, e.lng]));
-    const labelled = map.getZoom() >= Z_CX_LABEL ? vis.filter((e) => value(e, i) != null).sort((a, z) => cnt(z, i) - cnt(a, i)).slice(0, 250) : [];
+    const vis = cxList.filter((e) => map.inView(e.lat, e.lng, 0.25));
+    const labelled = map.zoom() >= Z_CX_LABEL ? vis.filter((e) => value(e, i) != null).sort((a, z) => cnt(z, i) - cnt(a, i)).slice(0, 250) : [];
     const labelSet = new Set(labelled);
     for (const e of vis) {
       const has = value(e, i) != null, sel = state.sel === e;
-      L.circleMarker([e.lat, e.lng], {
+      map.circle(cxLayer, e.lat, e.lng, {
         radius: has ? (labelSet.has(e) ? 4 : 7) : 4, fillColor: fill(e), fillOpacity: has ? 0.9 : 0.6,
         color: sel ? css("--text-primary") : css("--stroke"), weight: sel ? 3 : 1.5,
-      }).bindTooltip(() => tipHtml(e), { sticky: true })
-        .on("click", () => select(e))
-        .addTo(cxLayer);
+      }, () => tipHtml(e), () => select(e));
     }
-    for (const e of labelled) {
-      const bg = fill(e);
-      L.marker([e.lat, e.lng], { icon: label("cx-label", `${valueText(e)}<span class="nm">${e.name}</span>`, bg), interactive: false, pane: "labels" }).addTo(cxLabels);
-    }
-    cxLabels.addTo(map);
+    for (const e of labelled) map.label(cxLabels, e.lat, e.lng, "cx-label", `${valueText(e)}<span class="nm">${e.name}</span>`, fill(e));
     setLevelNote(vis.length);
   }
 
@@ -199,7 +182,7 @@
       gu: "자치구별 · 확대하면 법정동 → 단지 순으로 자세히 보입니다",
       dong: "법정동별 · 원 크기 = 거래량 · 더 확대하면 단지가 보입니다",
       cx: cxList && !cxList.length ? "단지 좌표가 아직 수집되지 않았습니다 (README의 '단지 좌표 수집' 참고)"
-        : `단지별 · 화면 안 ${nVisible ?? ""}개 단지${map.getZoom() < Z_CX_LABEL ? " · 더 확대하면 가격이 표시됩니다" : ""}`,
+        : `단지별 · 화면 안 ${nVisible ?? ""}개 단지${map.zoom() < Z_CX_LABEL ? " · 더 확대하면 가격이 표시됩니다" : ""}`,
     }[lv];
     $("#level").textContent = txt;
   }
@@ -218,9 +201,13 @@
   }
 
   function drawMap() { drawGu(); drawDong(); drawCx(); legend(); setLevelNote(); }
-  map.on("zoomend", drawMap);
-  map.on("moveend", () => { if (level() === "cx") drawCx(); });
-  map.on("zoomend", () => { if (map.getZoom() >= Z_DONG - 0.5) loadCx(); });
+  let lastLevel = level(), lastZoom = map.zoom();
+  map.on("move", () => {
+    const z = map.zoom();
+    if (z >= Z_DONG - 0.5) loadCx();
+    if (z !== lastZoom || level() !== lastLevel) { lastZoom = z; lastLevel = level(); drawMap(); }
+    else if (level() === "cx") drawCx();
+  });
 
   // ---- 타임라인 ----
   const slider = $("#year");
@@ -252,16 +239,16 @@
     await loadCx();
     const q = $("#q").value.trim();
     const hit = cxList.find((c) => c.name === q) || cxList.find((c) => c.name.includes(q));
-    if (hit) { select(hit); map.flyTo([hit.lat, hit.lng], 17, { duration: 0.8 }); }
+    if (hit) { select(hit); map.flyTo(hit.lat, hit.lng, 17); }
   });
   $("#q").addEventListener("focus", loadCx, { once: true });
 
   function select(e) { state.sel = e; render(); if (e.kind === "dong" || e.kind === "cx") loadCx().then(() => state.sel === e && renderDetail()); }
   function focus(e) {
     select(e);
-    if (e.kind === "seoul") map.flyToBounds(SEOUL_BOUNDS, { duration: 0.6 });
-    else if (e.kind === "gu") map.flyToBounds(e.layer.getBounds(), { maxZoom: Z_DONG + 0.5, duration: 0.6 });
-    else if (e.lat != null) map.flyTo([e.lat, e.lng], e.kind === "dong" ? Z_CX : 17, { duration: 0.6 });
+    if (e.kind === "seoul") map.fit(SEOUL_BOUNDS);
+    else if (e.kind === "gu") map.fit(e.bounds, { maxZoom: Z_DONG + 0.5 });
+    else if (e.lat != null) map.flyTo(e.lat, e.lng, e.kind === "dong" ? Z_CX : 17);
   }
 
   // ---- 상세 패널 ----
@@ -391,7 +378,7 @@
   const f = (s) => (s ? `${s.slice(0, 4)}.${s.slice(4)}` : "–");
   $("#meta").textContent = `${f(m.first_month)} ~ ${f(m.last_month)} 실거래 · 확정 ${f(m.last_final_month)}까지 · 단지 ${fmt(m.complexes_located ?? 0)}곳 · 갱신 ${m.generated_at.slice(0, 10)}`;
   $("#app").hidden = false;
-  map.invalidateSize();
+  map.resize();
   addEventListener("resize", () => renderDetail());
   render();
 })();

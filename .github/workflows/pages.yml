@@ -33,6 +33,14 @@ jobs:
         with:
           # 데이터 갱신 뒤라면 봇이 올린 최신 커밋을 배포한다
           ref: ${{ github.event.repository.default_branch }}
+      # 카카오맵 JavaScript 키: 저장소 Settings → Secrets and variables → Actions → Variables 의 KAKAO_JS_KEY.
+      # 이 키는 원래 페이지 코드에 드러나는 키이고, 카카오 콘솔에 등록한 사이트 주소에서만 동작한다.
+      - name: 지도 설정
+        env:
+          KAKAO_JS_KEY: ${{ vars.KAKAO_JS_KEY }}
+        run: |
+          python3 -c 'import json,os; print("window.KAKAO_JS_KEY = %s;" % json.dumps(os.environ.get("KAKAO_JS_KEY","").strip()))' > web/config.js
+          if [ -z "$KAKAO_JS_KEY" ]; then echo "::notice::KAKAO_JS_KEY 변수가 없어 기본 지도로 배포합니다."; fi
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:

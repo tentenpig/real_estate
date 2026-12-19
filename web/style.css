@@ -119,3 +119,10 @@ td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
 .leaflet-tooltip b { display: block; margin-bottom: 2px; }
 .leaflet-tooltip .sub { font-size: 11px; }
 .navlink { color: var(--series-1); text-decoration: none; font-size: 13px; align-self: center; }
+
+/* 카카오맵 위 표시물 (mapview.js) */
+.kov, .kdot { position: relative; width: 0; height: 0; }
+.kdot div { position: absolute; border-radius: 50%; box-sizing: border-box; cursor: pointer; }
+.kdot div:hover { filter: brightness(1.1); }
+/* 카카오맵은 밝은 지도뿐이라, 지도 위 요소는 다크 모드에서도 밝은 색으로 */
+.map-wrap.light-map { --surface-1: #ffffff; --text-primary: #191919; --text-secondary: #666666; --border: #e3e3e0; --stroke: #ffffff; color: var(--text-primary); }
