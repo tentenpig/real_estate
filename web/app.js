@@ -104,7 +104,7 @@
     const rings = f.geometry.type === "Polygon" ? f.geometry.coordinates : f.geometry.coordinates.flat();
     e.bounds = boundsOf(rings);
     e.center = (([lng, lat]) => [lat, lng])(d3.geoCentroid(f));
-    e.shape = map.polygon(rings, () => { select(e); map.fit(e.bounds, { maxZoom: Z_DONG + 0.5 }); });
+    e.shape = map.polygon(rings, () => select(e));  // 클릭은 선택만: 지도는 움직이지 않는다
     guShapes.push(e);
   }
   const SEOUL_BOUNDS = [[d3.min(guShapes, (e) => e.bounds[0][0]), d3.min(guShapes, (e) => e.bounds[0][1])],
@@ -148,7 +148,7 @@
       map.circle(dongLayer, e.lat, e.lng, {
         radius: r(cnt(e, state.yi)), fillColor: fill(e), fillOpacity: 0.85,
         color: sel ? css("--text-primary") : css("--stroke"), weight: sel ? 3 : 1.5,
-      }, () => tipHtml(e), () => { select(e); map.flyTo(e.lat, e.lng, Z_CX); });
+      }, () => tipHtml(e), () => select(e));
       if (showLabels && cnt(e, state.yi)) map.label(dongLabels, e.lat, e.lng, "dong-label", `<b>${e.name}</b><span>${valueText(e)}</span>`);
     }
   }
