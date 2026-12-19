@@ -32,7 +32,7 @@ KAPT_FILE = store.ROOT / "data" / "kapt.csv"
 FIELDS = ["kapt_code", "name", "sgg_cd", "bjd_code", "addr", "road", "households", "dongs", "use_date", "fetched_at"]
 BASE = "https://apis.data.go.kr/1613000"
 # 서비스 버전이 바뀌어 온 이력이 있어, 응답하는 첫 주소를 쓴다.
-LIST_OPS = [("AptListService3", "getSigunguAptList3"), ("AptListService2", "getSigunguAptList")]
+LIST_OPS = [("AptListService4", "getSigunguAptList4"), ("AptListService3", "getSigunguAptList3")]
 BASIS_OPS = [("AptBasisInfoServiceV5", "getAphusBassInfoV5"), ("AptBasisInfoServiceV4", "getAphusBassInfoV4"),
              ("AptBasisInfoServiceV3", "getAphusBassInfoV3")]
 
