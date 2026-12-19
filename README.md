@@ -30,6 +30,7 @@ data/
   complexes_geo.csv  단지별 좌표 (한 번 받으면 다시 호출하지 않음)
 web/                 정적 페이지: index.html(시세 지도), analysis.html(이슈 분석)
 .github/workflows/update-data.yml  주간 자동 갱신
+.github/workflows/pages.yml        web/ 를 GitHub Pages로 배포
 ```
 
 ### 데이터를 언제 다시 읽는가
@@ -96,7 +97,13 @@ python -m etl.build
 python -m http.server 8000 -d web
 ```
 
-브라우저에서 <http://localhost:8000> 을 엽니다. `web/` 폴더를 GitHub Pages 등 정적 호스팅에 그대로 올려도 됩니다.
+브라우저에서 <http://localhost:8000> 을 엽니다.
+
+### GitHub Pages
+
+`.github/workflows/pages.yml`이 `web/` 폴더를 GitHub Pages에 배포합니다. `web/`이 바뀌어 푸시될 때와 주간 데이터 갱신이 끝난 뒤에 다시 배포합니다.
+처음 한 번 저장소 Settings → Pages → Build and deployment → Source를 **GitHub Actions**로 바꿔야 합니다.
+(비공개 저장소의 Pages는 GitHub 유료 플랜에서만 됩니다.)
 
 ## 테스트
 
