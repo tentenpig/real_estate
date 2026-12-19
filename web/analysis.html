@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>서울 아파트 가격 변동 요인 분석</title>
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="analysis.css">
+</head>
+<body>
+<div class="viz-root an">
+  <header class="top">
+    <div>
+      <h1>가격 변동 요인 분석</h1>
+      <p class="sub" id="meta">데이터를 불러오는 중…</p>
+    </div>
+    <nav class="top-right"><a class="navlink" href="index.html">← 시세 지도</a></nav>
+  </header>
+
+  <main id="app" class="an-main" hidden>
+    <section class="span">
+      <div class="head-row">
+        <div>
+          <h3 class="first">서울 아파트 가격지수 <span class="unit">(<span id="base-label"></span> = 100)</span></h3>
+          <p class="note">같은 단지·같은 면적의 집이 다시 팔릴 때의 가격 변화로 만든 지수입니다. 어떤 집이 많이 팔렸는지에 흔들리는 중위가와 달리, 집값 자체의 움직임을 보여 줍니다. 아래 표시(▾)는 분석한 이슈이고, 누르면 결과를 볼 수 있습니다.</p>
+        </div>
+        <div class="controls" role="group" aria-label="비교선">
+          <button class="seg" data-cmp="median" aria-pressed="true">중위가와 비교</button>
+          <button class="seg" data-cmp="none" aria-pressed="false">지수만</button>
+        </div>
+      </div>
+      <div class="chart-wrap"><svg id="main-chart" role="img" aria-label="서울 아파트 가격지수와 이슈 시점"></svg></div>
+      <div id="main-legend" class="chart-legend"></div>
+    </section>
+
+    <section class="span" id="detail">
+      <div class="ev-head">
+        <div>
+          <p class="sub" id="ev-date"></p>
+          <h2 id="ev-title"></h2>
+          <p class="desc" id="ev-desc"></p>
+          <div class="pills" id="ev-pills"></div>
+        </div>
+        <div class="ev-nav">
+          <button id="prev" class="navbtn" aria-label="이전 이슈">‹</button>
+          <button id="next" class="navbtn" aria-label="다음 이슈">›</button>
+        </div>
+      </div>
+      <div class="tiles four" id="ev-tiles"></div>
+      <div class="ev-charts">
+        <div>
+          <h3 id="c1-title"></h3>
+          <div class="chart-wrap"><svg id="c1"></svg></div>
+          <div id="c1-legend" class="chart-legend"></div>
+          <p class="note" id="c1-note"></p>
+        </div>
+        <div>
+          <h3 id="c2-title"></h3>
+          <div class="chart-wrap"><svg id="c2"></svg></div>
+          <div id="c2-legend" class="chart-legend"></div>
+          <p class="note" id="c2-note"></p>
+        </div>
+      </div>
+      <p class="note" id="ev-sources"></p>
+    </section>
+
+    <section class="span">
+      <h3 class="first">이슈별 결과 요약</h3>
+      <p class="note">비교 집단이 있는 이슈는 영향을 받은 집단과 받지 않은 집단의 가격 차이(이중차분)로, 서울 전체에 한꺼번에 적용된 이슈는 직전 1년 추세와의 차이로 봤습니다. 효과는 시행 후 6개월 평균, 괄호는 95% 신뢰구간입니다.</p>
+      <div class="table-scroll">
+        <table id="summary">
+          <thead><tr>
+            <th>시행일</th><th>이슈</th><th>분석 방식</th>
+            <th class="num">가격 효과</th><th>판정</th><th class="num">거래량</th>
+          </tr></thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="span method">
+      <h3 class="first">어떻게 계산했나</h3>
+      <ul>
+        <li><b>가격지수</b>: log(㎡당 가격) = 집 고정효과(단지 × 전용면적 1㎡ 단위) + 월 효과. 월 효과가 지수입니다. 두 번 이상 거래된 집만 지수에 기여합니다. 해제 신고·직거래(가족 간 거래가 섞임)와 같은 집의 다른 거래보다 약 ±40% 넘게 벗어난 거래는 뺐습니다.</li>
+        <li><b>이중차분(이벤트 스터디)</b>: 시행일 전후 12개월 동안 같은 지수 모형에 '영향 집단 × 시행 후 k개월' 항을 더해, 시행 직전 달 대비 영향 집단이 비교 집단보다 얼마나 더(덜) 올랐는지 봅니다. 표준오차는 단지 단위 군집 강건 표준오차입니다.</li>
+        <li><b>추세 보정</b>: 시행 전부터 두 집단의 격차가 벌어지던 중이었다면 단순 비교는 그 추세를 효과로 착각합니다. 시행 전 격차에 직선을 맞춰 연장한 값과 비교한 것이 추세 보정 효과입니다.</li>
+        <li><b>위약 검정</b>: 같은 설계를 실제보다 1년 이른 가짜 시행일에 적용합니다. 여기서도 같은 방향·비슷한 크기의 '효과'가 나오면, 그 격차는 이슈가 아니라 원래 있던 흐름으로 봅니다.</li>
+        <li><b>가격대 집단</b>: 직전 시세는 분석 창 바로 앞 1년(시행 24~13개월 전)의 거래가를 서울 지수로 환산해 정했습니다. 창 안의 거래로 나누면 우연히 비싸게 팔린 집이 '고가'로 잡혔다 되돌아오는 평균 회귀가 효과처럼 보이기 때문입니다.</li>
+        <li><b>판정 기준</b>: 단순·추세 보정 효과가 같은 방향으로 유의하고 위약 검정이 그 효과를 설명하지 못하면 '효과 있음', 위약 검정에서도 비슷한 격차가 나오면 '기존 추세', 한쪽만 유의하면 '약한 신호'입니다.</li>
+        <li><b>한계</b>: 같은 시기에 겹친 다른 이슈(금리, 다른 대책)와 발표 전 기대 심리는 분리하지 못합니다. 비교 집단도 풍선효과 등으로 영향을 받았을 수 있습니다. 최근 몇 달은 신고 기한(계약 후 30일)이 지나지 않아 거래가 덜 잡혀 있습니다.</li>
+      </ul>
+    </section>
+  </main>
+
+  <section id="empty" class="empty" hidden>
+    <h2>분석 결과가 아직 없습니다</h2>
+    <p><code>python -m etl.analysis</code>를 실행하면 <code>web/data/analysis.json</code>이 만들어집니다.</p>
+  </section>
+
+  <footer class="foot">출처: 국토교통부 아파트 매매 실거래가 공개 API · 이슈 날짜: 정부·언론 발표 기준</footer>
+  <div id="tip" class="tip" role="status" hidden></div>
+</div>
+<script src="vendor/d3.min.js"></script>
+<script src="analysis.js"></script>
+</body>
+</html>

@@ -16,17 +16,19 @@
 ## 구성
 
 ```
-etl/                 수집·가공 파이프라인 (Python 표준 라이브러리만 사용)
+etl/                 수집·가공 파이프라인 (수집·집계는 표준 라이브러리만, 분석은 numpy)
   api.py             국토교통부 아파트 매매 실거래가 API 클라이언트
   store.py           거래 원장 저장 + 수집 기록 / '확정' 판단
   collect.py         수집기 CLI
   geocode.py         단지 좌표 수집 (카카오 로컬 API)
   build.py           원장 → 웹용 집계(web/data/seoul.json, complexes.json)
+  events.py          분석할 이슈 목록 (시행일, 영향·비교 집단)
+  analysis.py        품질 보정 가격지수 + 이슈별 이벤트 스터디 → web/data/analysis.json
 data/
   trades/YYYY.csv.gz 연도별 실거래 원장 (거래 1건 = 1행, 계약년월 기준)
   fetch_log.csv      (자치구, 년월)별 마지막 수집일
   complexes_geo.csv  단지별 좌표 (한 번 받으면 다시 호출하지 않음)
-web/                 정적 페이지 (Leaflet 지도, D3 차트, 자치구 경계 GeoJSON 포함)
+web/                 정적 페이지: index.html(시세 지도), analysis.html(이슈 분석)
 .github/workflows/update-data.yml  주간 자동 갱신
 ```
 
@@ -110,7 +112,18 @@ python -m unittest -v
 - 배경 지도: © OpenStreetMap 기여자, © CARTO ([Leaflet](https://leafletjs.com) 1.9.4, BSD-2)
 - 차트: [D3.js](https://d3js.org) v7.9.2 (ISC)
 
-## 다음 작업: 가격 변동 요인 분석
+## 가격 변동 요인 분석 (`analysis.html`)
 
-정책(대출 규제, 세제, 공급 대책, 금리)과 사회적 사건이 발생한 시점 전후로 자치구별 가격·거래량이
-실제로 달라졌는지 살펴보는 분석을 이어서 진행합니다.
+정책·금리·사회적 사건이 실제로 가격과 거래량을 바꿨는지 봅니다. 지도 페이지 오른쪽 위 '이슈 분석'에서 들어갑니다.
+
+- **가격지수**: 중위가는 그 달에 어떤 집이 팔렸는지에 따라 움직입니다(예: 규제로 강남 거래가 줄면 집값과 무관하게 중위가가 내려감).
+  그래서 같은 단지·같은 전용면적의 재거래로 만든 지수를 씁니다. `log(㎡당 가격) = 집 고정효과 + 월 효과`.
+- **이중차분(이벤트 스터디)**: 영향을 받은 집단(자치구·법정동·직전 시세 가격대)과 비교 집단의 시행 전후 12개월 가격 차이.
+  단지 단위 군집 강건 표준오차, 시행 전 추세를 연장한 '추세 보정' 값, 1년 앞당긴 가짜 시점의 '위약 검정'을 함께 봅니다.
+- **추세 대비**: 서울 전체에 한꺼번에 적용된 이슈(금리 등)는 비교 집단이 없어 직전 1년 추세와의 차이만 보여 주며, 인과 효과로 읽지 않습니다.
+- 이슈를 추가하려면 `etl/events.py`에 항목을 넣고 `python -m etl.analysis`를 실행합니다. 주간 자동 갱신에서도 다시 계산됩니다.
+
+```bash
+pip install -r requirements.txt
+python -m etl.analysis
+```

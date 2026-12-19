@@ -118,3 +118,4 @@ td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
 .leaflet-tooltip { font-size: 12px; font-variant-numeric: tabular-nums; background: var(--surface-1); color: var(--text-primary); border-color: var(--border); }
 .leaflet-tooltip b { display: block; margin-bottom: 2px; }
 .leaflet-tooltip .sub { font-size: 11px; }
+.navlink { color: var(--series-1); text-decoration: none; font-size: 13px; align-self: center; }
