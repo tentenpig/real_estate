@@ -9,13 +9,18 @@
 </head>
 <body>
 <div class="viz-root">
+  <nav class="tabs" aria-label="페이지">
+    <a class="tab" href="index.html" aria-current="page">시세 지도</a>
+    <a class="tab" href="analysis.html">이슈 분석</a>
+    <a class="tab" href="analysis.html#forecast">예측 검증</a>
+  </nav>
+
   <header class="top">
     <div>
       <h1>서울 아파트 시세 지도</h1>
       <p class="sub" id="meta">데이터를 불러오는 중…</p>
     </div>
     <div class="top-right">
-      <a class="navlink" href="analysis.html">이슈 분석 →</a>
       <form id="search" class="search" autocomplete="off">
         <input id="q" type="search" placeholder="단지명 검색 (예: 은마)" aria-label="단지명 검색" list="q-list">
         <datalist id="q-list"></datalist>

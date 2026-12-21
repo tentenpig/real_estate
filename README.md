@@ -26,11 +26,13 @@ etl/                 수집·가공 파이프라인 (수집·집계는 표준 �
   build.py           원장 → 웹용 집계(web/data/seoul.json, complexes.json)
   events.py          분석할 이슈 목록 (시행일, 영향·비교 집단)
   analysis.py        품질 보정 가격지수 + 이슈별 이벤트 스터디 → web/data/analysis.json
+  predictions.py     이슈별 Claude 사전 예측 (시행 직전까지의 지표만 보고 작성)
+  forecast.py        사전 예측 vs 실제·추세 기준선 채점 → web/data/forecast.json
 data/
   trades/YYYY.csv.gz 연도별 실거래 원장 (거래 1건 = 1행, 계약년월 기준)
   fetch_log.csv      (자치구, 년월)별 마지막 수집일
   complexes_geo.csv  단지별 좌표 (한 번 받으면 다시 호출하지 않음)
-web/                 정적 페이지: index.html(시세 지도), analysis.html(이슈 분석)
+web/                 정적 페이지: index.html(시세 지도), analysis.html(이슈 분석 · 예측 검증 탭)
 .github/workflows/update-data.yml  주간 자동 갱신
 .github/workflows/pages.yml        web/ 를 GitHub Pages로 배포
 ```
@@ -148,7 +150,7 @@ python -m unittest -v
 
 ## 가격 변동 요인 분석 (`analysis.html`)
 
-정책·금리·사회적 사건이 실제로 가격과 거래량을 바꿨는지 봅니다. 지도 페이지 오른쪽 위 '이슈 분석'에서 들어갑니다.
+정책·금리·사회적 사건이 실제로 가격과 거래량을 바꿨는지 봅니다. 페이지 상단 탭의 '이슈 분석'에서 들어갑니다.
 
 - **가격지수**: 중위가는 그 달에 어떤 집이 팔렸는지에 따라 움직입니다(예: 규제로 강남 거래가 줄면 집값과 무관하게 중위가가 내려감).
   그래서 같은 단지·같은 전용면적의 재거래로 만든 지수를 씁니다. `log(㎡당 가격) = 집 고정효과 + 월 효과`.
@@ -161,3 +163,16 @@ python -m unittest -v
 pip install -r requirements.txt
 python -m etl.analysis
 ```
+
+## 사전 예측 검증 (`analysis.html#forecast`)
+
+이슈가 시행되던 시점까지만 알았다면 가격이 어떻게 움직인다고 봤을지를 Claude가 예측하고, 실제와 비교합니다.
+
+- **예측 작성**: 이슈마다 `python -m etl.forecast context <이슈 id>`가 보여 주는 시행 직전 달까지의 지표(서울 지수 흐름, 거래량,
+  비교 집단이 있으면 시행 전 격차)만 보고 `etl/predictions.py`에 적었습니다. 시행 직전 달 대비 3·6·12개월 뒤 서울 지수 변화(%)와,
+  비교 집단이 있는 이슈는 영향 집단 − 비교 집단 격차(%p)를 예측합니다. 한 번 쓴 예측은 실제값을 보고 고치지 않습니다.
+- **추세 기준선**: 같은 자료에서 직전 1년 추세를 그대로 연장한 기계적 예측도 함께 채점해, 판단이 단순 연장보다 나았는지 봅니다.
+- **지표**: 방향 적중률(±1% 안은 보합), 평균 절대 오차(%p), 추세 기준선보다 가까웠던 비율. 확정된 달(신고 기한 경과)만 채점합니다.
+- **오염**: Claude는 학습 데이터로 과거 결과를 봤을 수 있습니다. `predictions.KNOWLEDGE_CUTOFF` 이전 이슈는 '오염 가능',
+  이후 이슈만 '블라인드'로 따로 집계합니다. 새 이슈를 추가하면 그 시점에 예측을 덧붙여야 진짜 사전 예측이 쌓입니다.
+- 주간 자동 갱신에서 `python -m etl.forecast build`로 다시 채점됩니다.

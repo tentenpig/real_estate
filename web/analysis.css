@@ -45,3 +45,23 @@ h3.first { margin-top: 0; }
 #summary .kind { color: var(--text-secondary); font-size: 11px; display: block; }
 .method ul { margin: 0; padding-left: 18px; font-size: 12px; line-height: 1.65; color: var(--text-secondary); }
 .method b { color: var(--text-primary); font-weight: 600; }
+
+/* 예측 검증 탭 */
+.caveat { margin-top: 12px; padding: 10px 12px; border: 1px solid var(--border); border-left: 3px solid var(--series-2); border-radius: 8px; font-size: 12px; line-height: 1.6; color: var(--text-secondary); max-width: 880px; }
+.caveat b { color: var(--text-primary); }
+.fc-two { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: 24px; align-items: start; }
+@media (max-width: 900px) { .fc-two { grid-template-columns: 1fr; } }
+#fc-scatter { height: 360px; margin-top: 8px; }
+.fc-chart svg { height: 240px; }
+.an .diag { stroke: var(--text-secondary); stroke-dasharray: 3 3; opacity: .6; }
+.an .hitzone { fill: var(--grid); opacity: .7; }
+.reason { margin: 12px 0 0; padding: 10px 14px; border-left: 3px solid var(--series-1); background: var(--surface-0); border-radius: 0 8px 8px 0; font-size: 13px; line-height: 1.65; max-width: 880px; }
+.reason .who { display: block; font-size: 11px; color: var(--text-secondary); margin-bottom: 4px; }
+#fc-table tbody tr { cursor: pointer; }
+#fc-table tbody tr:hover, #fc-table tbody tr.sel { background: var(--grid); }
+#fc-table td { vertical-align: top; }
+#fc-table .ci, #fc-ev-table .ci, #fc-break .ci { color: var(--text-secondary); font-size: 11px; display: block; }
+.pv { color: var(--text-secondary); font-style: italic; }
+.hit-y::before { content: "✓ "; } .hit-n::before { content: "✗ "; }
+.hit-y, .hit-n { white-space: nowrap; }
+#fc-ev-table { margin-top: 12px; }
