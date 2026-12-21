@@ -99,7 +99,7 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add data web/data/seoul.json web/data/complexes.json web/data/analysis.json
+          git add data web/data/seoul.json web/data/complexes.json web/data/analysis.json web/data/units.json web/data/cx
           if git diff --cached --quiet; then echo "변경 없음"; exit 0; fi
           git commit -m "data: 실거래가 갱신 $(date -u +%Y-%m-%d)"
           git push

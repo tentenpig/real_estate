@@ -370,6 +370,7 @@
     const series = [{ e: SEOUL, col: css("--series-ref") }];
     if (e.kind !== "seoul" && e.kind !== "gu") series.push({ e: guOf(e), col: css("--series-2") });
     if (e.kind !== "seoul") series.push({ e, col: css("--series-1") });
+    $("#chart-title").innerHTML = `연도별 평당 중위가 <span class="unit">(만원/3.3㎡${rng("area") ? ` · 전용 ${rangeText("area")}` : ""})</span>`;
     drawChart(series);
 
     let extra = "";
@@ -383,13 +384,34 @@
         return `<div class="band-row"><span>${n}</span><span><span class="fill" style="width:${v ? (v / bmax) * 100 : 0}%"></span></span><span class="num">${won(v)}</span></div>`;
       }).join("") + "</div>";
     }
-    if (e.kind === "cx" && e.recent?.length) {
-      extra = `<h3>최근 거래</h3><table class="small-table"><thead><tr><th>계약일</th><th class="num">전용</th><th class="num">층</th><th class="num">거래가</th></tr></thead><tbody>` +
-        e.recent.map(([d, a, f, p]) => `<tr><td>${d.slice(0, 4)}.${d.slice(4, 6)}.${d.slice(6)}</td><td class="num">${a}㎡</td><td class="num">${f}</td><td class="num">${eok(p)}</td></tr>`).join("") +
-        "</tbody></table>";
-    }
+    if (e.kind === "cx") extra = `<h3 id="tr-title">최근 거래</h3><div id="trades"><p class="sub">불러오는 중…</p></div>`;
     $("#extra").innerHTML = extra;
+    if (e.kind === "cx") renderTrades(e);
     renderTable();
+  }
+
+  // 단지 상세의 실거래 목록: 단지별 전체 거래 파일을 불러와 필터 조건(전용면적, 거래가)에 맞는 것만
+  const tradeCache = new Map();
+  const TRADE_ROWS = 15;
+  async function renderTrades(e) {
+    let all = e.recent || [];
+    if (e.tf) {
+      if (!tradeCache.has(e.tf)) tradeCache.set(e.tf, d3.json(`data/cx/${e.tf}.json`).then((d) => d.trades).catch(() => null));
+      all = (await tradeCache.get(e.tf)) || all;
+    }
+    if (state.sel !== e || !$("#trades")) return;
+    const conds = [];
+    let rows = all;
+    if (rng("area")) { rows = rows.filter((t) => within("area", Math.round(t[1]))); conds.push(`전용 ${rangeText("area")}`); }
+    if (rng("price")) { rows = rows.filter((t) => within("price", t[3])); conds.push(`거래가 ${rangeText("price")}`); }
+    $("#tr-title").innerHTML = conds.length
+      ? `최근 거래 <span class="unit">(${conds.join(" · ")}: ${fmt(rows.length)}건 / 전체 ${fmt(all.length)}건)</span>`
+      : `최근 거래 <span class="unit">(전체 ${fmt(all.length)}건)</span>`;
+    $("#trades").innerHTML = rows.length
+      ? `<table class="small-table"><thead><tr><th>계약일</th><th class="num">전용</th><th class="num">층</th><th class="num">거래가</th></tr></thead><tbody>` +
+        rows.slice(0, TRADE_ROWS).map(([d, a, f, p]) => `<tr><td>${d.slice(0, 4)}.${d.slice(4, 6)}.${d.slice(6)}</td><td class="num">${a}㎡</td><td class="num">${f}</td><td class="num">${eok(p)}</td></tr>`).join("") +
+        "</tbody></table>"
+      : `<p class="sub">조건에 맞는 거래가 없습니다.</p>`;
   }
 
   // 순위표: 서울 → 자치구, 자치구 → 법정동, 법정동/단지 → 같은 동의 단지
@@ -414,13 +436,40 @@
     tb.order();
   }
 
+  // 단지 × 전용면적(1㎡)별 연간 중위가: 전용면적 필터를 걸 때만 불러온다
+  let unitsMap = null, unitsP = null;
+  function loadUnits() {
+    unitsP ??= d3.json("data/units.json").then((d) => (unitsMap = d.items)).catch(() => (unitsMap = {}));
+    return unitsP;
+  }
+  // 단지 c의 i번째 연도에서 면적 조건에 맞는 [평당가 중위값, 거래 수] 목록
+  function unitPairs(c, i) {
+    const out = [];
+    for (const [a, lo, p, n] of unitsMap?.[c.id] || []) {
+      if (!within("area", a)) continue;
+      const j = i - lo;
+      if (j >= 0 && j < p.length && p[j] != null && n[j]) out.push([p[j], n[j]]);
+    }
+    return out;
+  }
+
   async function applyFilter() {
     const aggs = Object.values(ent).filter((e) => e.kind === "seoul" || e.kind === "gu" || e.kind === "dong");
     for (const e of aggs) { e.ppy0 ??= e.ppy; e.n0 ??= e.n; }
+    const areaOn = !!rng("area");
+    if (filterOn()) await loadCx();
+    if (areaOn) await loadUnits();
+    // 단지 값: 전용면적 조건이 있으면 그 면적의 거래만으로 다시 계산
+    for (const c of cxList || []) {
+      c.ppy0 ??= c.ppy; c.n0 ??= c.n;
+      if (areaOn) {
+        c.n = years.map((_, i) => d3.sum(unitPairs(c, i), (q) => q[1]));
+        c.ppy = years.map((_, i) => { const ps = unitPairs(c, i); return ps.length ? wmedian(ps) : null; });
+      } else { c.ppy = c.ppy0; c.n = c.n0; }
+    }
     if (!filterOn()) {
       for (const e of aggs) { e.ppy = e.ppy0; e.n = e.n0; }
     } else {
-      await loadCx();
       const groups = new Map(aggs.map((e) => [e, []]));
       for (const c of cxList) {
         if (!passes(c)) continue;
@@ -433,7 +482,10 @@
         e.n = years.map((_, i) => d3.sum(list, (c) => c.n[i] || 0));
         e.ppy = years.map((_, i) => {
           if (e.n[i] < MIN_N[e.kind]) return null;
-          return wmedian(list.filter((c) => c.ppy[i] != null && c.n[i]).map((c) => [c.ppy[i], c.n[i]]));
+          // 면적 조건이 있으면 단지 안의 면적별 값을 그대로 모아 가중 중위값을 낸다
+          const pairs = areaOn ? list.flatMap((c) => unitPairs(c, i))
+            : list.filter((c) => c.ppy[i] != null && c.n[i]).map((c) => [c.ppy[i], c.n[i]]);
+          return wmedian(pairs);
         });
       }
     }

@@ -13,6 +13,7 @@
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 from collections import defaultdict, deque
 from datetime import datetime, timezone
@@ -27,7 +28,7 @@ from .regions import NEARBY, REGIONS, SEOUL_GU
 PYEONG = 3.3058
 OUT_DIR = store.ROOT / "web" / "data"
 # 이보다 거래가 적은 칸은 중위값을 비운다 (표본 부족). 단지는 한 건이라도 실거래가를 보여 준다.
-MIN_N = {"gu": 5, "dong": 3, "cx": 1}
+MIN_N = {"gu": 5, "dong": 3, "cx": 1, "ux": 1}
 RECENT = 5
 
 
@@ -40,6 +41,11 @@ def summarize(ppys: list[float], prices: list[float], min_n: int = MIN_N["gu"]) 
     if n < min_n or n == 0:
         return {"n": n, "ppy": None, "price": None}
     return {"n": n, "ppy": round(median(ppys), 1), "price": round(median(prices))}
+
+
+def trade_file(cid: str) -> str:
+    """단지 거래 파일 이름 (web/data/cx/<이름>.json). 단지 id에는 한글·기호가 섞여 있어 해시를 쓴다."""
+    return hashlib.sha1(cid.encode("utf-8")).hexdigest()[:12]
 
 
 def build(rows, log: dict, geo: dict | None = None, kapt_rows: dict | None = None) -> tuple[dict, dict]:
@@ -55,6 +61,7 @@ def build(rows, log: dict, geo: dict | None = None, kapt_rows: dict | None = Non
     recent: dict[str, deque] = defaultdict(lambda: deque(maxlen=RECENT))
     # 단지 × 전용면적(1㎡ 단위)별 마지막 거래: 필터(전용면적, 최근 실거래가)용
     units: dict[str, dict[int, tuple[str, int]]] = defaultdict(dict)
+    trades: dict[str, list] = defaultdict(list)  # 단지별 전체 거래 (상세 패널의 실거래 목록용)
 
     def flush():
         for k, (p, v) in acc.items():
@@ -82,6 +89,7 @@ def build(rows, log: dict, geo: dict | None = None, kapt_rows: dict | None = Non
         cx_meta[cid] = {"name": r["apt_name"].strip(), "sgg": g, "dong": dong, "build_year": r["build_year"]}
         ymd = f"{ym}{int(r['day'] or 0):02d}"
         recent[cid].append([ymd, round(area, 1), r["floor"], int(price)])
+        trades[cid].append([ymd, round(area, 1), r["floor"], int(price)])
         u = units[cid]
         ak = round(area)
         if ak not in u or u[ak][0] <= ymd:
@@ -92,7 +100,7 @@ def build(rows, log: dict, geo: dict | None = None, kapt_rows: dict | None = Non
             cx_meta[cid]["road"] = r["road_name"].strip()
 
         keys = [("gu", rg, p, b) for rg in ((g, "seoul") if g in SEOUL_GU else (g,)) for p in (ym, y) for b in ("all", band(area))]
-        keys += [("dong", dk, y, "all"), ("cx", cid, y, "all")]
+        keys += [("dong", dk, y, "all"), ("cx", cid, y, "all"), ("ux", f"{cid}#{round(area)}", y, "all")]
         for k in keys:
             a = acc[k]
             a[0].append(ppy)
@@ -124,6 +132,8 @@ def build(rows, log: dict, geo: dict | None = None, kapt_rows: dict | None = Non
 
     # 단지 좌표 → 단지 목록, 법정동 중심점(거래량 가중 평균)
     items = []
+    unit_series: dict[str, list] = {}
+    trade_lists: dict[str, list] = {}
     dong_xy: dict[str, list[float]] = defaultdict(lambda: [0.0, 0.0, 0.0])
     no_geo = 0
     for cid, m in cx_meta.items():
@@ -145,7 +155,18 @@ def build(rows, log: dict, geo: dict | None = None, kapt_rows: dict | None = Non
             "ppy": [s["ppy"] for s in ys], "n": [s["n"] for s in ys],
             "recent": list(recent[cid])[::-1],
             "units": [[a, p, d] for a, (d, p) in sorted(units[cid].items())],
+            "tf": trade_file(cid),
         })
+        # 면적별 연간 중위가: 처음~마지막 거래 연도만 [면적, 시작 연도 위치, ppy[], n[]]
+        ulist = []
+        for a in sorted(units[cid]):
+            us = series("ux", f"{cid}#{a}", years)
+            idx = [i for i, x in enumerate(us) if x["n"]]
+            if idx:
+                lo, hi = idx[0], idx[-1] + 1
+                ulist.append([a, lo, [x["ppy"] for x in us[lo:hi]], [x["n"] for x in us[lo:hi]]])
+        unit_series[cid] = ulist
+        trade_lists[trade_file(cid)] = sorted(trades[cid], reverse=True)
         k = kapt.match(kidx, m["sgg"], m["dong"], m.get("jibun", ""), m.get("road", ""), m["name"])
         if k and k.get("households", "").isdigit():
             items[-1]["hh"] = int(k["households"])
@@ -178,7 +199,9 @@ def build(rows, log: dict, geo: dict | None = None, kapt_rows: dict | None = Non
         "complexes_households": sum(1 for c in items if "hh" in c),
     }
     seoul = {"meta": meta, "years": years, "months": months, "regions": regions, "dongs": dongs}
-    complexes = {"years": years, "fields": {"recent": ["yyyymmdd", "area_m2", "floor", "price"],
+    complexes = {"_units": {"years": years, "fields": ["area_m2", "first_year_index", "ppy", "n"], "items": unit_series},
+                 "_trades": trade_lists,
+                 "years": years, "fields": {"recent": ["yyyymmdd", "area_m2", "floor", "price"],
                                               "units": ["area_m2(1㎡ 단위)", "last_price", "last_yyyymmdd"]}, "items": items}
     return seoul, complexes
 
@@ -189,7 +212,20 @@ def main(argv=None) -> int:
     args = ap.parse_args(argv)
     seoul, complexes = build(store.iter_all(), store.load_log(), load_geo(), kapt.load())
     args.out_dir.mkdir(parents=True, exist_ok=True)
-    for name, obj in (("seoul.json", seoul), ("complexes.json", complexes)):
+    units = complexes.pop("_units")
+    trades = complexes.pop("_trades")
+    cx_dir = args.out_dir / "cx"
+    cx_dir.mkdir(exist_ok=True)
+    for f in cx_dir.glob("*.json"):
+        if f.stem not in trades:
+            f.unlink()
+    fields = ["yyyymmdd", "area_m2", "floor", "price"]
+    for key, rows in trades.items():
+        text = json.dumps({"fields": fields, "trades": rows}, ensure_ascii=False, separators=(",", ":"))
+        path = cx_dir / f"{key}.json"
+        if not path.exists() or path.read_text("utf-8") != text:
+            path.write_text(text, encoding="utf-8")
+    for name, obj in (("seoul.json", seoul), ("complexes.json", complexes), ("units.json", units)):
         (args.out_dir / name).write_text(json.dumps(obj, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
     m = seoul["meta"]
     print(f"{args.out_dir} 작성: {m['first_month']}~{m['last_month']} (확정 {m['last_final_month']}), "
