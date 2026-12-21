@@ -60,35 +60,3 @@ class ForecastTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
-
-
-class CalibrationTest(unittest.TestCase):
-    def _row(self, eid, eff, tm, claude, trend, actual, status="final"):
-        return {"id": eid, "effective": eff, "tm": tm, "target": "seoul", "h": 3,
-                "claude": claude, "trend": trend, "actual": actual, "status": status, "avg": None, "calib": None}
-
-    def test_no_data_means_half_half(self):
-        coef, n = forecast.fit_blend([])
-        self.assertEqual(n, 0)
-        self.assertEqual(list(coef), [0.5, 0.5])
-
-    def test_learns_from_past_only(self):
-        # 과거: 실제 = 2 × Claude. 미래 이슈의 결과(엉뚱한 값)는 학습에 들어가면 안 된다.
-        rows = [self._row(f"p{i}", f"2010-0{i + 1}-01", i, c, 0.0, 2 * c) for i, c in enumerate([1, 2, 3, 4, 5, 6])]
-        target = self._row("now", "2012-01-01", 30, 3.0, 0.0, None, status="none")
-        future = self._row("later", "2013-01-01", 31, 3.0, 0.0, -50.0)
-        rows += [target, future]
-        events = [{"id": r["id"], "effective": r["effective"], "base_m": 29 if r["id"] == "now" else r["tm"]} for r in rows]
-        forecast.calibrate(rows, events)
-        now = next(e for e in events if e["id"] == "now")
-        self.assertEqual(now["calib"]["seoul"]["n"], 6)          # future 행은 제외
-        self.assertGreater(now["calib"]["seoul"]["a"], 1.0)      # 반반보다 크게 키우는 쪽으로 배움
-        self.assertEqual(target["avg"], 1.5)
-
-    def test_outcome_known_only_after_target_month(self):
-        # 앞선 이슈라도 목표 달이 기준 달보다 늦으면(아직 결과를 모름) 쓰지 않는다
-        early = self._row("e", "2010-01-01", 40, 1.0, 1.0, 5.0)
-        now = self._row("now", "2010-06-01", 41, 1.0, 1.0, None, status="none")
-        events = [{"id": "e", "effective": "2010-01-01", "base_m": 0}, {"id": "now", "effective": "2010-06-01", "base_m": 30}]
-        forecast.calibrate([early, now], events)
-        self.assertEqual(events[1]["calib"]["seoul"]["n"], 0)

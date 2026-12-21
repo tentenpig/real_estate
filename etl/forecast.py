@@ -11,10 +11,6 @@
            봤을 수 있어서(학습 시점 이전 이슈), 그 이슈들의 결과는 '오염 가능'으로 따로 표시한다.
 - trend  : 지식 없이 직전 12개월 추세를 그대로 이어 그린 기계적 기준선. 서울 지수는 직전 12개월
            log 지수의 기울기 × h, 격차는 시행 전 β에 맞춘 직선을 연장한 값.
-- avg    : Claude와 추세 기준선의 단순 평균 (아무것도 맞추지 않은 비교용).
-- calib  : 보정 모델. 실제 ≈ a·Claude + b·추세. (a, b)는 이슈마다 '그 이슈의 기준 달까지 결과가 확정된
-           과거 예측'만으로 맞추므로 그 이슈의 결과는 보지 않는다(시점을 지킨 표본 외 검증). 과거 자료가
-           적을 땐 반반(0.5, 0.5) 쪽으로 당긴다. Claude 예측 자체의 오염은 그대로 물려받는다.
 
 채점은 목표 달이 '확정된 달'(신고 기한이 지난 달) 이내일 때만 한다. 그 뒤는 잠정값으로만 보여 준다.
 
@@ -152,18 +148,13 @@ def _err(p, y):
     return None if p is None or y is None else p - y
 
 
-METHODS = ("claude", "trend", "avg", "calib")
-PRIOR = np.array([0.5, 0.5])   # 보정 모델의 출발점: Claude 예측과 추세 기준선을 반반
-PRIOR_N = 6                    # 사전값의 무게 (가짜 관측 수). 과거 자료가 적을 땐 반반에 가깝게 둔다
-
-
 def score(rows: list[dict]) -> dict:
-    """채점 가능한(확정) 항목만으로 방법별 방향 적중률과 평균 절대 오차를 낸다."""
+    """채점 가능한(확정) 항목만으로 방향 적중률과 평균 절대 오차를 낸다."""
     out = {}
-    for who in METHODS:
+    for who in ("claude", "trend"):
         hits, errs = [], []
         for r in rows:
-            if r["status"] != "final" or r["actual"] is None or r.get(who) is None:
+            if r["status"] != "final" or r["actual"] is None or r[who] is None:
                 continue
             hits.append(direction(r[who]) == direction(r["actual"]))
             errs.append(abs(r[who] - r["actual"]))
@@ -179,54 +170,18 @@ def score(rows: list[dict]) -> dict:
     return out
 
 
-def fit_blend(train: list[dict]) -> tuple[np.ndarray, int]:
-    """실제 ≈ a·Claude + b·추세. (a, b)를 반반(PRIOR) 쪽으로 당기는 능형 회귀로 맞춘다.
-    사전값의 무게는 가짜 관측 PRIOR_N개 분량(입력값 크기에 맞춰 환산)이다."""
-    if not train:
-        return PRIOR.copy(), 0
-    X = np.array([[r["claude"], r["trend"]] for r in train])
-    y = np.array([r["actual"] for r in train])
-    lam = PRIOR_N * float(np.mean(X ** 2))
-    coef = np.linalg.solve(X.T @ X + lam * np.eye(2), X.T @ y + lam * PRIOR)
-    return coef, len(train)
-
-
-def calibrate(rows: list[dict], events: list[dict]) -> None:
-    """이슈마다, 그 이슈의 기준 달까지 결과가 확정돼 있던 과거 예측만으로 보정 모델을 맞춰 적용한다.
-    (이슈 i를 보정할 때 이슈 i 이후에야 알 수 있는 결과는 쓰지 않는다: 시점을 지킨 표본 외 검증)"""
-    for e in events:
-        e["calib"] = {}
-        for target in ("seoul", "gap"):
-            mine = [r for r in rows if r["id"] == e["id"] and r["target"] == target]
-            if not mine:
-                continue
-            train = [r for r in rows if r["target"] == target and r["effective"] < e["effective"]
-                     and r["status"] == "final" and r["tm"] <= e["base_m"]
-                     and None not in (r["actual"], r["claude"], r["trend"])]
-            coef, n = fit_blend(train)
-            e["calib"][target] = {"a": round(float(coef[0]), 3), "b": round(float(coef[1]), 3), "n": n}
-            for r in mine:
-                if r["claude"] is None or r["trend"] is None:
-                    continue
-                r["avg"] = round((r["claude"] + r["trend"]) / 2, 2)
-                r["calib"] = round(float(coef[0] * r["claude"] + coef[1] * r["trend"]), 2)
-
-
 def build(a: dict) -> dict:
     by_id = {e["id"]: e for e in a["events"]}
-    months = a["months"]
     events, rows = [], []
     for p in PREDICTIONS:
         ev = by_id.get(p["id"])
         if ev is None:
             continue
         blind = ev["effective"] > KNOWLEDGE_CUTOFF
-        m0 = _m(months, ev["effective"])
         e = {k: ev[k] for k in ("id", "effective", "title", "kind", "design")}
         e["blind"] = blind
         e["reasoning"] = p["reasoning"]
         e["confidence"] = p.get("confidence")
-        e["base_m"] = m0 - 1
         if ev["design"] == "did":
             e["treated_label"], e["control_label"] = ev["treated_label"], ev["control_label"]
         e["targets"] = []
@@ -246,20 +201,17 @@ def build(a: dict) -> dict:
                     "target": target, "h": h,
                     "claude": None if c is None else round(c, 2),
                     "trend": None if base is None else round(base, 2),
-                    "avg": None, "calib": None,
                     "actual": None if act is None else round(act, 2),
                     "status": st,
+                    "claude_err": None if _err(c, act) is None else round(_err(c, act), 2),
+                    "trend_err": None if _err(base, act) is None else round(_err(base, act), 2),
+                    "claude_dir_hit": None if act is None or c is None else direction(c) == direction(act),
+                    "trend_dir_hit": None if act is None or base is None else direction(base) == direction(act),
                 }
                 e["targets"].append(r)
-                # 같은 dict를 공유해 보정값이 이슈 쪽에도 들어가게 한다
-                r.update({"id": ev["id"], "blind": blind, "effective": ev["effective"], "tm": m0 - 1 + h})
-                rows.append(r)
+                rows.append({**r, "id": ev["id"], "blind": blind})
         events.append(e)
 
-    calibrate(rows, events)
-    for r in rows:
-        for who in METHODS:
-            r[who + "_err"] = None if _err(r[who], r["actual"]) is None else round(_err(r[who], r["actual"]), 2)
     def sel(**kw):
         return [r for r in rows if all(r[k] == v for k, v in kw.items())]
 
@@ -270,10 +222,6 @@ def build(a: dict) -> dict:
         "by_target": {t: score(sel(target=t)) for t in ("seoul", "gap")},
         "by_horizon": {str(h): score(sel(h=h)) for h in HORIZONS},
     }
-    for e in events:
-        del e["base_m"]
-        e["targets"] = [{k: v for k, v in r.items() if k not in ("id", "blind", "effective", "tm")}
-                        for r in e["targets"]]
     return {
         "meta": {
             "generated_at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
@@ -281,7 +229,6 @@ def build(a: dict) -> dict:
             "last_final_month": a["meta"].get("last_final_month"),
             "last_month": a["meta"]["last_month"],
             "horizons": list(HORIZONS), "flat_band": FLAT,
-            "methods": list(METHODS), "prior": PRIOR.tolist(), "prior_n": PRIOR_N,
         },
         "summary": summary,
         "events": events,
@@ -306,8 +253,8 @@ def main(argv=None) -> int:
     with open(out, "w", encoding="utf-8") as f:
         json.dump(res, f, ensure_ascii=False, separators=(",", ":"))
     s = res["summary"]["all"]
-    print(f"{out} 작성: 이슈 {len(res['events'])}개, 채점 {s['claude']['n']}건 · "
-          + " / ".join(f"{w} 방향 {s[w]['hit']} 오차 {s[w]['mae']}%p" for w in METHODS))
+    print(f"{out} 작성: 이슈 {len(res['events'])}개, 채점 {s['claude']['n']}건 "
+          f"(Claude 방향 {s['claude']['hit']}, 오차 {s['claude']['mae']}%p / 추세 {s['trend']['hit']}, {s['trend']['mae']}%p)")
     return 0
 
 

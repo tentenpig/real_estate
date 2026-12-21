@@ -121,27 +121,15 @@
     </section>
 
     <section class="span">
-      <h3 class="first">방법별 성적 <span class="unit">(평균 오차 %p · 방향 적중률)</span></h3>
-      <p class="note">평균 오차는 작을수록, 방향 적중률은 높을수록 좋습니다. 가장 나은 값을 굵게 표시했습니다.</p>
-      <div class="table-scroll">
-        <table id="fc-break" class="small-table">
-          <thead><tr><th>방법</th><th class="num">전체</th><th class="num">서울 가격지수</th><th class="num">집단 격차</th><th class="num">3개월 뒤</th><th class="num">6개월 뒤</th><th class="num">12개월 뒤</th></tr></thead>
-          <tbody></tbody>
-        </table>
-      </div>
-    </section>
-
-    <section class="span">
       <div class="head-row">
         <div>
           <h3 class="first">예측과 실제 <span class="unit">(점 하나 = 이슈 하나의 한 시점, 대각선에 가까울수록 정확)</span></h3>
-          <p class="note">가로축이 실제 변화, 세로축이 예측입니다. 대각선 위쪽은 실제보다 높게, 아래쪽은 낮게 예측한 경우입니다. 회색 영역은 방향을 맞힌 곳입니다(±1% 안은 보합).</p>
+          <p class="note">가로축이 실제 변화, 세로축이 예측입니다. 대각선 위쪽은 실제보다 높게, 아래쪽은 낮게 예측한 경우입니다. 회색 띠는 방향을 맞힌 영역입니다(±1% 안은 보합).</p>
         </div>
-        <div class="controls" role="group" aria-label="예측 방법 선택">
+        <div class="controls" role="group" aria-label="예측 선택">
           <button class="seg" data-who="claude" aria-pressed="true">Claude</button>
           <button class="seg" data-who="trend" aria-pressed="false">추세 기준선</button>
-          <button class="seg" data-who="avg" aria-pressed="false">단순 평균</button>
-          <button class="seg" data-who="calib" aria-pressed="false">보정 모델</button>
+          <button class="seg" data-who="both" aria-pressed="false">둘 다</button>
         </div>
       </div>
       <div class="fc-two">
@@ -150,10 +138,13 @@
           <div id="fc-scatter-legend" class="chart-legend"></div>
         </div>
         <div>
-          <h3>보정 모델이 배운 가중치 <span class="unit">(서울 가격지수, 이슈 시점마다 다시 맞춤)</span></h3>
-          <div class="chart-wrap"><svg id="fc-coef" role="img" aria-label="보정 모델 가중치 변화"></svg></div>
-          <div id="fc-coef-legend" class="chart-legend"></div>
-          <p class="note">보정 모델은 <b>실제 ≈ a × Claude 예측 + b × 추세 기준선</b>입니다. 각 이슈의 a·b는 그 이슈 직전 달까지 결과가 확정된 과거 예측만으로 맞추므로, 그 이슈의 결과는 보지 않습니다. 과거 자료가 적을 땐 반반(0.5·0.5) 쪽으로 당겨 둡니다. a가 1보다 크면 "Claude 예측을 더 크게 키우라"고 배운 것입니다.</p>
+          <h3>항목별 성적</h3>
+          <div class="table-scroll">
+            <table id="fc-break" class="small-table">
+              <thead><tr><th>구분</th><th class="num">건수</th><th class="num">방향 적중<br>Claude · 추세</th><th class="num">평균 오차 (%p)<br>Claude · 추세</th><th class="num">Claude가<br>더 가까움</th></tr></thead>
+              <tbody></tbody>
+            </table>
+          </div>
         </div>
       </div>
     </section>
@@ -172,10 +163,9 @@
       </div>
       <blockquote class="reason" id="fc-reason"></blockquote>
       <div class="ev-charts" id="fc-charts"></div>
-      <p class="note" id="fc-calib-note"></p>
       <div class="table-scroll">
         <table id="fc-ev-table" class="small-table">
-          <thead><tr><th>대상</th><th class="num">시점</th><th class="num">Claude 예측</th><th class="num">추세 기준선</th><th class="num">단순 평균</th><th class="num">보정 모델</th><th class="num">실제</th><th class="num">Claude 오차</th><th>방향 (Claude / 실제)</th></tr></thead>
+          <thead><tr><th>대상</th><th class="num">시점</th><th class="num">Claude 예측</th><th class="num">추세 기준선</th><th class="num">실제</th><th class="num">Claude 오차</th><th>방향</th></tr></thead>
           <tbody></tbody>
         </table>
       </div>
@@ -186,7 +176,7 @@
       <p class="note">예측 → 실제 (%). 비교 집단이 있는 이슈는 아래 줄에 집단 격차(%p)를 함께 적었습니다. 누르면 위에서 자세히 볼 수 있습니다.</p>
       <div class="table-scroll">
         <table id="fc-table">
-          <thead><tr><th>시행일</th><th>이슈</th><th class="num">3개월</th><th class="num">6개월</th><th class="num">12개월</th><th class="num">평균 오차<br>Claude · 추세 · 보정</th></tr></thead>
+          <thead><tr><th>시행일</th><th>이슈</th><th class="num">3개월</th><th class="num">6개월</th><th class="num">12개월</th><th class="num">평균 오차<br>Claude · 추세</th></tr></thead>
           <tbody></tbody>
         </table>
       </div>
@@ -199,7 +189,6 @@
         <li><b>서울 지수</b>: 이슈 분석 탭과 같은 품질 보정 가격지수(같은 집의 재거래로 만든 지수)의 변화율입니다.</li>
         <li><b>집단 격차</b>: 이슈 분석 탭의 이중차분 계수(시행 직전 달 대비 영향 집단 − 비교 집단, log 차이 × 100)입니다.</li>
         <li><b>추세 기준선</b>: 서울 지수는 직전 12개월 지수의 기울기를 그대로 연장했고, 격차는 시행 전 계수에 맞춘 직선을 연장했습니다. 아무 판단 없이 '하던 대로 간다'고 본 예측입니다.</li>
-        <li><b>단순 평균·보정 모델</b>: 단순 평균은 Claude 예측과 추세 기준선을 반반 섞은 값입니다. 보정 모델은 실제 ≈ a·Claude + b·추세를 서울 지수와 집단 격차 각각 따로 맞춥니다(3·6·12개월 함께). 이슈마다 그 이슈의 기준 달까지 결과가 확정된 과거 예측만 쓰고, 반반에서 크게 벗어나지 않도록 가짜 관측 6건 분량의 무게로 당깁니다(능형 회귀). 이 설정은 결과를 보기 전에 정했고, 결과를 본 뒤 바꾸지 않았습니다. Claude 예측의 오염은 그대로 물려받습니다.</li>
         <li><b>방향</b>: 변화가 ±1%(p) 안이면 보합, 그보다 크면 상승·하락으로 나눠, 예측과 실제의 방향이 같으면 적중입니다. <b>평균 오차</b>는 |예측 − 실제|의 평균입니다.</li>
         <li><b>확정 달만 채점</b>: 신고 기한이 지나지 않은 달이 걸리면 잠정값으로만 보여 주고 점수에는 넣지 않습니다.</li>
         <li><b>한계</b>: Claude가 본 '시행 직전 지표' 가운데 시행 전 격차는 창 전체(시행 후 포함)로 추정한 계수라 사후 정보가 아주 조금 섞여 있습니다. 1·3 대책과 특례보금자리론은 기준 달이 같아 서울 지수 예측이 사실상 같은 문제를 두 번 푼 셈입니다.</li>
