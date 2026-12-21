@@ -43,7 +43,8 @@
   $("#fc-caveat").innerHTML =
     `<b>이 비교의 한계.</b> Claude는 학습 과정에서 ${dText(fc.meta.knowledge_cutoff).slice(0, 7)}까지의 실제 집값 흐름을 이미 봤을 수 있습니다. ` +
     `시행 직전 지표만 보고 그 시점의 관점으로 썼어도 사후 지식이 섞였을 수 있으므로, 그 이전 이슈의 점수는 '<b>오염 가능</b>'으로 읽어야 합니다. ` +
-    `그 뒤에 시행된 이슈 ${nBlind}개만 진짜 사전 예측(<b>블라인드</b>)이고, 결과가 확정되는 대로 이 탭에 채점됩니다.`;
+    `그 뒤의 이슈 가운데 ${nBlind}개만 진짜 사전 예측(<b>블라인드</b>)이고, 결과가 확정되는 대로 이 탭에 채점됩니다` +
+    (events.some((e) => e.pending) ? ` (그중 ${events.filter((e) => e.pending).length}개는 아직 시행 전).` : ".");
 
   function showTip(ev, html) {
     tip.innerHTML = html;
@@ -233,10 +234,13 @@
     const e = state.sel, ae = anById[e.id];
     $("#fc-date").textContent = `${dText(e.effective)} 시행 · ${KIND[e.kind]}`;
     $("#fc-title").textContent = e.title;
-    const pills = [e.blind ? "블라인드 (학습 시점 이후)" : "오염 가능 (학습 시점 이전)", `확신도 ${e.confidence || "–"}`];
+    const pills = [e.blind ? "블라인드 (학습 시점 이후)" : e.note ? "오염 가능 (시행 후 작성)" : "오염 가능 (학습 시점 이전)", `확신도 ${e.confidence || "–"}`];
+    if (e.pending) pills.unshift("시행 전 · 결과 대기");
+    if (e.predicted_at) pills.push(`예측 작성 ${dText(e.predicted_at)}`);
     if (e.design === "did") pills.push(`격차: ${e.treated_label} − ${e.control_label}`);
     $("#fc-pills").innerHTML = pills.map((p) => `<span class="pill">${p}</span>`).join("");
-    $("#fc-reason").innerHTML = `<span class="who">Claude의 예측 근거 (시행 직전 시점 기준)</span>${e.reasoning}`;
+    $("#fc-reason").innerHTML = `<span class="who">Claude의 예측 근거 (${e.pending ? `${dText(e.predicted_at)} 시점 기준` : "시행 직전 시점 기준"})</span>${e.reasoning}` +
+      (e.note ? `<span class="who" style="margin:6px 0 0">참고: ${e.note}</span>` : "");
 
     const box = $("#fc-charts");
     box.innerHTML = "";
@@ -248,7 +252,7 @@
       const pv = t.status !== "final" && t.actual != null;
       return `<tr><td>${TARGET[t.target]}</td><td class="num">${t.h}개월 뒤</td>` +
         `<td class="num">${pctTxt(t.claude, UNIT[t.target])}</td><td class="num">${pctTxt(t.trend, UNIT[t.target])}</td>` +
-        `<td class="num${pv ? " pv" : ""}">${t.actual == null ? (t.status === "none" ? "결과 없음" : "–") : pctTxt(t.actual, UNIT[t.target]) + (pv ? " 잠정" : "")}</td>` +
+        `<td class="num${pv ? " pv" : ""}">${t.actual == null ? (t.status === "none" ? "아직 없음" : "–") : pctTxt(t.actual, UNIT[t.target]) + (pv ? " 잠정" : "")}</td>` +
         `<td class="num">${t.claude_err == null ? "–" : num(t.claude_err) + "%p"}</td><td>${hitCell(t, "claude")}</td></tr>`;
     }).join("");
   }
@@ -274,7 +278,7 @@
       }).join("");
       const mc = mae(e, "claude"), mt = mae(e, "trend");
       return `<tr data-id="${e.id}" class="${state.sel === e ? "sel" : ""}"><td class="num" style="text-align:left">${dText(e.effective)}</td>` +
-        `<td>${e.title}<span class="ci">${e.blind ? "블라인드" : KIND[e.kind]}</span></td>${hs}` +
+        `<td>${e.title}<span class="ci">${e.pending ? "시행 전 · 블라인드" : e.blind ? "블라인드" : KIND[e.kind]}</span></td>${hs}` +
         `<td class="num">${mc == null ? "–" : mc.toFixed(1)} · ${mt == null ? "–" : mt.toFixed(1)}</td></tr>`;
     }).join("");
     document.querySelectorAll("#fc-table tbody tr").forEach((tr) => tr.addEventListener("click", () => {

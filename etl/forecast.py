@@ -27,6 +27,7 @@ from datetime import datetime, timezone
 import numpy as np
 
 from . import store
+from .events import EVENTS
 from .predictions import KNOWLEDGE_CUTOFF, PREDICTIONS
 
 ANALYSIS = store.ROOT / "web" / "data" / "analysis.json"
@@ -46,7 +47,13 @@ def direction(v: float | None) -> str | None:
 
 
 def _m(months: list[str], effective: str) -> int:
-    return months.index(effective[:4] + effective[5:7])
+    """시행 달의 위치. 아직 데이터가 없는 미래 달이면 len(months) 이상이 된다."""
+    y0, m0 = int(months[0][:4]), int(months[0][4:])
+    return (int(effective[:4]) - y0) * 12 + int(effective[5:7]) - m0
+
+
+def _at(arr: list, i: int):
+    return arr[i] if 0 <= i < len(arr) else None
 
 
 # ---------------------------------------------------------------- 실제값과 기준선
@@ -56,7 +63,7 @@ def seoul_actual(a: dict, ev: dict, h: int) -> tuple[float | None, str]:
     months, idx = a["months"], a["seoul"]["index"]
     m0 = _m(months, ev["effective"])
     base, tgt = m0 - 1, m0 - 1 + h
-    if tgt >= len(months) or idx[tgt] is None or idx[base] is None:
+    if _at(idx, tgt) is None or _at(idx, base) is None:
         return None, "none"
     lf = a["meta"].get("last_final_month") or months[-1]
     status = "final" if months[tgt] <= lf else "provisional"
@@ -83,7 +90,9 @@ def seoul_trend(a: dict, ev: dict, h: int) -> float | None:
     """직전 12개월(기준 달 포함) log 지수 기울기 × h."""
     months, idx = a["months"], a["seoul"]["index"]
     m0 = _m(months, ev["effective"])
-    xs = [k for k in range(-12, 0) if m0 + k >= 0 and idx[m0 + k] is not None]
+    if _at(idx, m0 - 1) is None:       # 기준 달 지수가 아직 없으면 기준선도 아직 없다
+        return None
+    xs = [k for k in range(-12, 0) if _at(idx, m0 + k) is not None]
     if len(xs) < 6:
         return None
     slope = np.polyfit(xs, [idx[m0 + k] for k in xs], 1)[0]
@@ -106,11 +115,13 @@ def gap_trend(ev: dict, h: int) -> float | None:
 # ---------------------------------------------------------------- 예측 당시 정보
 
 def context(a: dict, ev_id: str) -> dict:
-    """시행 직전 달까지의 지표만 모은다. 예측을 쓸 때 이것만 본다. 시행일 이후 값은 넣지 않는다."""
-    ev = next(e for e in a["events"] if e["id"] == ev_id)
+    """시행 직전 달까지의 지표만 모은다. 예측을 쓸 때 이것만 본다. 시행일 이후 값은 넣지 않는다.
+    아직 시행 전인 이슈는 지금 있는 마지막 달까지가 '알 수 있는 정보'다."""
+    ev = next((e for e in a["events"] if e["id"] == ev_id), None) or next(e for e in EVENTS if e["id"] == ev_id)
+    ev = {**ev, "design": ev["design"] if isinstance(ev["design"], str) else ev["design"]["type"]}
     months, idx, vol = a["months"], a["seoul"]["index"], a["seoul"]["volume"]
     m0 = _m(months, ev["effective"])
-    base = m0 - 1
+    base = min(m0 - 1, len(months) - 1)
 
     def chg(n):
         if base - n < 0 or idx[base] is None or idx[base - n] is None:
@@ -125,6 +136,8 @@ def context(a: dict, ev_id: str) -> dict:
         "id": ev["id"], "effective": ev["effective"], "announced": ev["announced"],
         "title": ev["title"], "desc": ev["desc"], "kind": ev["kind"], "design": ev["design"],
         "base_month": months[base],
+        "event_base_month": months[m0 - 1] if m0 - 1 < len(months) else "(아직 없음)",
+        "last_final_month": a["meta"].get("last_final_month"),
         "seoul_change": {f"{n}m": chg(n) for n in (1, 3, 6, 12, 24, 36)},
         "volume_avg": {"last_6m": vavg(base - 5, base), "prev_6m": vavg(base - 11, base - 6),
                        "same_6m_year_before": vavg(base - 17, base - 12)},
@@ -132,7 +145,7 @@ def context(a: dict, ev_id: str) -> dict:
             {"month": months[m], "pct_vs_base": round(pct(idx[m] - idx[base]), 1)}
             for m in range(max(base - 23, 0), base + 1) if idx[m] is not None
         ],
-        "earlier_events": [f'{e["effective"]} {e["title"]}' for e in a["events"]
+        "earlier_events": [f'{e["effective"]} {e["title"]}' for e in EVENTS
                            if e["effective"] < ev["effective"]],
     }
     if ev["design"] == "did" and ev.get("did"):
@@ -173,13 +186,24 @@ def score(rows: list[dict]) -> dict:
 def build(a: dict) -> dict:
     by_id = {e["id"]: e for e in a["events"]}
     events, rows = [], []
+    src = {e["id"]: e for e in EVENTS}
     for p in PREDICTIONS:
         ev = by_id.get(p["id"])
-        if ev is None:
-            continue
-        blind = ev["effective"] > KNOWLEDGE_CUTOFF
+        pending = ev is None            # 아직 시행 전이거나 분석 창이 안 열린 이슈: 예측만 기록
+        if pending:
+            if p["id"] not in src:
+                continue
+            s_ = src[p["id"]]
+            d = s_["design"]
+            ev = {**s_, "design": d["type"]}
+            if d["type"] == "did":
+                ev["treated_label"], ev["control_label"] = d["treated_label"], d["control_label"]
+        blind = p.get("blind", ev["effective"] > KNOWLEDGE_CUTOFF)
         e = {k: ev[k] for k in ("id", "effective", "title", "kind", "design")}
         e["blind"] = blind
+        e["pending"] = pending
+        e["predicted_at"] = p.get("predicted_at")
+        e["note"] = p.get("note")
         e["reasoning"] = p["reasoning"]
         e["confidence"] = p.get("confidence")
         if ev["design"] == "did":
