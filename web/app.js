@@ -50,28 +50,44 @@
     return cxPromise;
   }
 
-  const state = { metric: "ppy", yi: years.length - 1, sel: SEOUL, playing: null, filter: { age: new Set(), hh: new Set() } };
+  const state = { metric: "ppy", yi: years.length - 1, sel: SEOUL, playing: null, filter: {} };
 
-  // ---- 단지 조건 필터 (연식, 세대수) ----
+  // ---- 단지 조건 필터 (연식, 세대수, 전용면적, 최근 실거래가) ----
   // 필터를 켜면 조건에 맞는 단지만 지도에 남기고, 서울·자치구·법정동 값도 그 단지들로 다시 계산한다
   // (단지별 연간 중위가를 거래 건수로 가중한 중위값: 원래 집계와 비슷하지만 근사값).
+  // 범위의 양 끝(min, max)에 둔 손잡이는 '제한 없음'이다.
   const NOW = +years.at(-1);
+  const RECENT_FROM = `${NOW - 2}0101`;  // 최근 실거래가: 최근 3년(올해 포함) 안의 거래만
   const FILTERS = {
-    age: { title: "연식", note: `${NOW}년 기준`, opts: [
-      { k: "a5", label: "5년 이내", lo: 0, hi: 5 }, { k: "a10", label: "6~10년", lo: 6, hi: 10 },
-      { k: "a20", label: "11~20년", lo: 11, hi: 20 }, { k: "a30", label: "21~30년", lo: 21, hi: 30 },
-      { k: "a99", label: "30년 초과", lo: 31, hi: 999 }] },
-    hh: { title: "세대수", note: "", opts: [
-      { k: "h0", label: "300세대 미만", lo: 0, hi: 299 }, { k: "h300", label: "300~999", lo: 300, hi: 999 },
-      { k: "h1000", label: "1,000~1,999", lo: 1000, hi: 1999 }, { k: "h2000", label: "2,000세대 이상", lo: 2000, hi: 1e9 }] },
+    age: { title: "연식", min: 0, max: 40, step: 1, fmt: (v) => `${v}년`, note: `${NOW}년 기준, 준공 후 지난 햇수` },
+    hh: { title: "세대수", min: 0, max: 3000, step: 50, fmt: (v) => `${fmt(v)}세대`, note: "K-apt 등록 단지만" },
+    area: { title: "전용면적", min: 20, max: 200, step: 1, fmt: (v) => `${v}㎡`, note: "이 면적의 거래가 있었던 단지" },
+    price: { title: "최근 실거래가", min: 0, max: 300000, step: 5000, fmt: (v) => (v === 0 ? "0" : eok(v)),
+      note: `${NOW - 2}년 이후 거래가 (전용면적 조건이 있으면 그 면적만)` },
   };
   const MIN_N = { seoul: 5, gu: 5, dong: 3 };
-  const filterOn = () => state.filter.age.size > 0 || state.filter.hh.size > 0;
-  const inBucket = (group, v) => [...state.filter[group]].some((k) => { const o = FILTERS[group].opts.find((x) => x.k === k); return v >= o.lo && v <= o.hi; });
+  const rng = (k) => state.filter[k];  // [lo, hi] 또는 undefined
+  const filterOn = () => Object.keys(FILTERS).some((k) => rng(k));
+  const within = (k, v) => {
+    const [lo, hi] = rng(k), f = FILTERS[k];
+    return (lo <= f.min || v >= lo) && (hi >= f.max || v <= hi);
+  };
   function passes(c) {
-    if (state.filter.age.size && (c.build_year == null || !inBucket("age", NOW - c.build_year))) return false;
-    if (state.filter.hh.size && (c.hh == null || !inBucket("hh", c.hh))) return false;
+    if (rng("age") && (c.build_year == null || !within("age", NOW - c.build_year))) return false;
+    if (rng("hh") && (c.hh == null || !within("hh", c.hh))) return false;
+    if (rng("area") || rng("price")) {
+      let us = c.units || [];
+      if (rng("area")) us = us.filter((u) => within("area", u[0]));
+      if (rng("price")) us = us.filter((u) => u[2] >= RECENT_FROM && within("price", u[1]));
+      if (!us.length) return false;
+    }
     return true;
+  }
+  function rangeText(k) {
+    const [lo, hi] = rng(k), f = FILTERS[k];
+    if (lo <= f.min) return `${f.fmt(hi)} 이하`;
+    if (hi >= f.max) return `${f.fmt(lo)} 이상`;
+    return `${f.fmt(lo)} ~ ${f.fmt(hi)}`;
   }
   function wmedian(pairs) {  // [[값, 가중치]]
     pairs.sort((a, b) => a[0] - b[0]);
@@ -428,21 +444,69 @@
   function renderFilterBar() {
     const nHH = data.meta.complexes_households ?? 0;
     const box = $("#filters");
-    box.innerHTML = Object.entries(FILTERS).map(([g, f]) => {
-      const off = g === "hh" && nHH === 0;
-      return `<div class="fgroup" role="group" aria-label="${f.title}"><span class="flabel">${f.title}${f.note ? ` <small>${f.note}</small>` : ""}</span>` +
-        f.opts.map((o) => `<button class="chip" data-g="${g}" data-k="${o.k}" aria-pressed="${state.filter[g].has(o.k)}"${off ? " disabled" : ""}>${o.label}</button>`).join("") +
-        (off ? `<small class="fnote">세대수 정보 준비 중</small>` : "") + "</div>";
+    box.innerHTML = Object.entries(FILTERS).map(([k, f]) => {
+      const off = k === "hh" && nHH === 0;
+      const on = !!rng(k);
+      return `<button class="fbtn" data-k="${k}" aria-pressed="${on}" aria-haspopup="dialog"${off ? ` disabled title="세대수 정보 준비 중"` : ""}>` +
+        `${f.title}${on ? `<b> ${rangeText(k)}</b>` : ""}<span class="caret">▾</span></button>`;
     }).join("") + (filterOn()
-      ? `<div class="fstatus">조건에 맞는 단지 ${fmt(cxList.filter(passes).length)}곳${state.filter.hh.size ? ` · 세대수 정보가 있는 단지 ${fmt(nHH)}곳 중` : ""} <button class="linkbtn" id="freset">필터 해제</button></div>`
+      ? `<span class="fstatus">조건에 맞는 단지 ${cxList ? fmt(cxList.filter(passes).length) : "…"}곳 <button class="linkbtn" id="freset">모두 해제</button></span>`
       : "");
-    box.querySelectorAll(".chip").forEach((b) => b.addEventListener("click", () => {
-      const set = state.filter[b.dataset.g];
-      set.has(b.dataset.k) ? set.delete(b.dataset.k) : set.add(b.dataset.k);
-      applyFilter();
-    }));
-    $("#freset")?.addEventListener("click", () => { state.filter.age.clear(); state.filter.hh.clear(); applyFilter(); });
+    box.querySelectorAll(".fbtn").forEach((b) => b.addEventListener("click", (ev) => { ev.stopPropagation(); openPop(b.dataset.k, b); }));
+    $("#freset")?.addEventListener("click", () => { state.filter = {}; closePop(); applyFilter(); });
   }
+
+  // 필터 팝업: 누른 버튼 바로 아래에 작게 뜨고, 좌우 손잡이로 범위를 정한다
+  let pop = null, popKey = null, applyT = null;
+  function closePop() { pop?.remove(); pop = popKey = null; }
+  function openPop(k, btn) {
+    if (popKey === k) return closePop();
+    closePop();
+    const f = FILTERS[k];
+    const [lo, hi] = rng(k) || [f.min, f.max];
+    pop = document.createElement("div");
+    pop.className = "fpop";
+    pop.setAttribute("role", "dialog");
+    pop.setAttribute("aria-label", `${f.title} 범위`);
+    pop.innerHTML = `<div class="fpop-head"><b>${f.title}</b><span class="fpop-val"></span></div>
+      <div class="dual"><div class="track"></div><div class="fill"></div>
+        <input type="range" class="lo" min="${f.min}" max="${f.max}" step="${f.step}" value="${lo}" aria-label="${f.title} 최소">
+        <input type="range" class="hi" min="${f.min}" max="${f.max}" step="${f.step}" value="${hi}" aria-label="${f.title} 최대"></div>
+      <div class="fpop-scale"><span>${f.fmt(f.min)}</span><span>${f.fmt(f.max)}+</span></div>
+      <div class="fpop-foot"><small>${f.note}</small><button class="linkbtn reset">초기화</button></div>`;
+    root.appendChild(pop);  // .viz-root 안에 둬야 색 변수(--surface-1 등)를 물려받는다
+    popKey = k;
+    const r = btn.getBoundingClientRect();
+    pop.style.left = Math.max(8, Math.min(r.left + scrollX, scrollX + innerWidth - pop.offsetWidth - 8)) + "px";
+    pop.style.top = r.bottom + scrollY + 6 + "px";
+    const a = pop.querySelector(".lo"), b = pop.querySelector(".hi");
+    const sync = (moved) => {
+      let x = +a.value, y = +b.value;
+      if (x > y) { if (moved === a) b.value = y = x; else a.value = x = y; }
+      const pc = (v) => ((v - f.min) / (f.max - f.min)) * 100;
+      pop.querySelector(".fill").style.cssText = `left:${pc(x)}%;width:${pc(y) - pc(x)}%`;
+      const all = x <= f.min && y >= f.max;
+      state.filter[k] = all ? undefined : [x, y];
+      if (all) delete state.filter[k];
+      pop.querySelector(".fpop-val").textContent = all ? "전체" : rangeText(k);
+      // 위쪽 손잡이가 아래쪽과 겹쳐도 잡을 수 있게
+      a.style.zIndex = x >= f.max - f.step ? 3 : 2;
+    };
+    const changed = (ev) => {
+      sync(ev?.target);
+      clearTimeout(applyT);
+      applyT = setTimeout(() => applyFilter({ keepPop: true }), 150);
+    };
+    a.addEventListener("input", changed);
+    b.addEventListener("input", changed);
+    pop.querySelector(".reset").addEventListener("click", () => { a.value = f.min; b.value = f.max; changed(); });
+    pop.addEventListener("click", (ev) => ev.stopPropagation());
+    sync();
+  }
+  document.addEventListener("click", closePop);
+  document.addEventListener("keydown", (ev) => { if (ev.key === "Escape") closePop(); });
+  addEventListener("resize", closePop);
+
 
   function render() {
     const i = state.yi;

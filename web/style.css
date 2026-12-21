@@ -137,3 +137,28 @@ td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
 .chip:disabled { opacity: .45; cursor: not-allowed; }
 .fstatus { color: var(--text-secondary); font-size: 12px; }
 .linkbtn { border: 0; background: none; color: var(--series-1); cursor: pointer; font: inherit; padding: 0 0 0 6px; }
+
+/* 필터 버튼 + 범위 팝업 */
+.fbtn { border: 1px solid var(--border); background: var(--surface-1); color: var(--text-primary); border-radius: 999px; padding: 6px 12px; font: inherit; font-size: 13px; cursor: pointer; display: inline-flex; gap: 4px; align-items: center; }
+.fbtn b { font-weight: 600; }
+.fbtn .caret { color: var(--text-secondary); font-size: 10px; margin-left: 2px; }
+.fbtn[aria-pressed="true"] { background: var(--text-primary); color: var(--surface-1); border-color: var(--text-primary); }
+.fbtn[aria-pressed="true"] .caret { color: inherit; }
+.fbtn:disabled { opacity: .45; cursor: not-allowed; }
+.fpop { position: absolute; z-index: 2000; width: 280px; background: var(--surface-1); color: var(--text-primary); border: 1px solid var(--border); border-radius: 12px; box-shadow: 0 8px 24px rgba(0,0,0,.16); padding: 12px 14px 10px; font-size: 13px; }
+.fpop-head { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+.fpop-val { font-variant-numeric: tabular-nums; color: var(--series-1); font-weight: 600; }
+.fpop-scale { display: flex; justify-content: space-between; font-size: 11px; color: var(--text-secondary); font-variant-numeric: tabular-nums; }
+.fpop-foot { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-top: 8px; }
+.fpop-foot small { color: var(--text-secondary); font-size: 11px; line-height: 1.4; }
+.fpop-foot .linkbtn { white-space: nowrap; }
+.dual { position: relative; height: 32px; margin: 6px 0 2px; }
+.dual .track, .dual .fill { position: absolute; top: 14px; height: 4px; border-radius: 2px; }
+.dual .track { left: 0; right: 0; background: var(--grid); }
+.dual .fill { background: var(--series-1); }
+.dual input[type="range"] { position: absolute; left: 0; width: 100%; top: 6px; height: 20px; margin: 0; background: none; pointer-events: none; -webkit-appearance: none; appearance: none; z-index: 2; }
+.dual input[type="range"]::-webkit-slider-runnable-track { background: none; height: 20px; }
+.dual input[type="range"]::-moz-range-track { background: none; }
+.dual input[type="range"]::-webkit-slider-thumb { -webkit-appearance: none; pointer-events: auto; width: 20px; height: 20px; border-radius: 50%; background: var(--surface-1); border: 2px solid var(--series-1); box-shadow: 0 1px 3px rgba(0,0,0,.2); cursor: grab; }
+.dual input[type="range"]::-moz-range-thumb { pointer-events: auto; width: 16px; height: 16px; border-radius: 50%; background: var(--surface-1); border: 2px solid var(--series-1); cursor: grab; }
+.dual input[type="range"]:focus-visible::-webkit-slider-thumb { outline: 2px solid var(--series-1); outline-offset: 2px; }

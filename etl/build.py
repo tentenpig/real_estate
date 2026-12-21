@@ -53,6 +53,8 @@ def build(rows, log: dict, geo: dict | None = None, kapt_rows: dict | None = Non
     dong_meta: dict[str, dict] = {}
     cx_meta: dict[str, dict] = {}
     recent: dict[str, deque] = defaultdict(lambda: deque(maxlen=RECENT))
+    # 단지 × 전용면적(1㎡ 단위)별 마지막 거래: 필터(전용면적, 최근 실거래가)용
+    units: dict[str, dict[int, tuple[str, int]]] = defaultdict(dict)
 
     def flush():
         for k, (p, v) in acc.items():
@@ -78,7 +80,12 @@ def build(rows, log: dict, geo: dict | None = None, kapt_rows: dict | None = Non
         cid = complex_id(g, dong, r["jibun"], r["apt_name"], r.get("apt_seq", ""))
         dong_meta[dk] = {"sgg": g, "name": dong}
         cx_meta[cid] = {"name": r["apt_name"].strip(), "sgg": g, "dong": dong, "build_year": r["build_year"]}
-        recent[cid].append([f"{ym}{int(r['day'] or 0):02d}", round(area, 1), r["floor"], int(price)])
+        ymd = f"{ym}{int(r['day'] or 0):02d}"
+        recent[cid].append([ymd, round(area, 1), r["floor"], int(price)])
+        u = units[cid]
+        ak = round(area)
+        if ak not in u or u[ak][0] <= ymd:
+            u[ak] = (ymd, int(price))
         if r.get("jibun"):
             cx_meta[cid]["jibun"] = r["jibun"].strip()
         if r.get("road_name"):
@@ -137,6 +144,7 @@ def build(rows, log: dict, geo: dict | None = None, kapt_rows: dict | None = Non
             "build_year": int(m["build_year"]) if m["build_year"].isdigit() else None,
             "ppy": [s["ppy"] for s in ys], "n": [s["n"] for s in ys],
             "recent": list(recent[cid])[::-1],
+            "units": [[a, p, d] for a, (d, p) in sorted(units[cid].items())],
         })
         k = kapt.match(kidx, m["sgg"], m["dong"], m.get("jibun", ""), m.get("road", ""), m["name"])
         if k and k.get("households", "").isdigit():
@@ -170,7 +178,8 @@ def build(rows, log: dict, geo: dict | None = None, kapt_rows: dict | None = Non
         "complexes_households": sum(1 for c in items if "hh" in c),
     }
     seoul = {"meta": meta, "years": years, "months": months, "regions": regions, "dongs": dongs}
-    complexes = {"years": years, "fields": {"recent": ["yyyymmdd", "area_m2", "floor", "price"]}, "items": items}
+    complexes = {"years": years, "fields": {"recent": ["yyyymmdd", "area_m2", "floor", "price"],
+                                              "units": ["area_m2(1㎡ 단위)", "last_price", "last_yyyymmdd"]}, "items": items}
     return seoul, complexes
 
 
