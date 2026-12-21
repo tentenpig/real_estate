@@ -13,6 +13,14 @@
   const TARGET = { seoul: "서울 가격지수", gap: "집단 격차" };
   const UNIT = { seoul: "%", gap: "%p" };
   const FLAT = 1.0;
+  const WHO = { claude: "Claude", trend: "추세 기준선", avg: "단순 평균", calib: "보정 모델" };
+  // 점 스타일: Claude 주황, 보정 모델 청록, 추세는 속 빈 회색, 단순 평균은 회색
+  const mark = () => ({
+    claude: { fill: css("--series-2"), stroke: css("--surface-1") },
+    calib: { fill: css("--series-3"), stroke: css("--surface-1") },
+    trend: { fill: css("--surface-1"), stroke: css("--series-ref") },
+    avg: { fill: css("--series-ref"), stroke: css("--surface-1") },
+  });
   const dir = (v) => (v == null ? null : Math.abs(v) < FLAT ? "보합" : v > 0 ? "상승" : "하락");
 
   let fc, an;
@@ -60,36 +68,66 @@
 
   // ------------------------------------------------------------ 요약 타일
   function renderTiles() {
-    const a = S.all, b = S.blind;
+    const a = S.all;
     const pc = (v) => (v == null ? "–" : Math.round(v * 100) + "%");
-    const tile = (k, v, s) => `<div class="tile"><div class="k">${k}</div><div class="v">${v}</div>${s ? `<div class="s">${s}</div>` : ""}</div>`;
-    const blindEv = events.filter((e) => e.blind);
-    const prov = blindEv.flatMap((e) => e.targets.filter((t) => t.actual != null));
-    $("#fc-tiles").innerHTML = [
-      tile("방향 적중률", `${pc(a.claude.hit)} <small>추세 ${pc(a.trend.hit)}</small>`, `확정 ${a.claude.n}건 · 상승/보합/하락 3구분`),
-      tile("평균 오차", `${a.claude.mae.toFixed(1)}%p <small>추세 ${a.trend.mae.toFixed(1)}%p</small>`, "|예측 − 실제|의 평균"),
-      tile("추세 기준선보다 가까웠던 예측", `${a.claude_closer} <small>/ ${a.n_both}건</small>`, `${Math.round((a.claude_closer / a.n_both) * 100)}%`),
-      tile("블라인드 예측", b.claude.n ? `${pc(b.claude.hit)} <small>${b.claude.n}건</small>` : "채점 대기",
-        blindEv.length ? `${blindEv.map((e) => e.title).join(", ")}` +
-          (prov.length ? ` · 잠정 ${prov.map((t) => `${t.h}개월 예측 ${pctTxt(t.claude)} / 실제 ${pctTxt(t.actual)}`).join(", ")}` : "") : "해당 이슈 없음"),
-    ].join("");
+    const best = Math.min(...fc.meta.methods.map((w) => a[w].mae));
+    const sub = {
+      claude: "시행 직전 지표만 보고 쓴 판단",
+      trend: "직전 1년 추세를 그대로 연장",
+      avg: "Claude와 추세를 반반",
+      calib: "과거 성적으로 가중치를 다시 맞춤",
+    };
+    $("#fc-tiles").innerHTML = fc.meta.methods.map((w) =>
+      `<div class="tile"><div class="k">${WHO[w]}${a[w].mae === best ? " · 가장 정확" : ""}</div>` +
+      `<div class="v">${a[w].mae.toFixed(1)}%p <small>오차 · 방향 ${pc(a[w].hit)}</small></div>` +
+      `<div class="s">${sub[w]}</div></div>`).join("");
   }
 
-  // ------------------------------------------------------------ 항목별 표
+  // ------------------------------------------------------------ 방법별 표
   function renderBreak() {
     const pc = (v) => (v == null ? "–" : Math.round(v * 100) + "%");
-    const row = (name, s) => s.claude.n
-      ? `<tr><td>${name}</td><td class="num">${s.claude.n}</td><td class="num">${pc(s.claude.hit)} · ${pc(s.trend.hit)}</td>` +
-        `<td class="num">${s.claude.mae.toFixed(1)} · ${s.trend.mae.toFixed(1)}</td><td class="num">${s.claude_closer}/${s.n_both}</td></tr>`
-      : `<tr><td>${name}</td><td class="num">0</td><td class="num" colspan="3">채점할 확정 결과 없음</td></tr>`;
-    $("#fc-break tbody").innerHTML = [
-      row("전체", S.all),
-      row("서울 가격지수", S.by_target.seoul),
-      row("집단 격차", S.by_target.gap),
-      ...fc.meta.horizons.map((h) => row(`${h}개월 뒤`, S.by_horizon[h])),
-      row("오염 가능 (학습 시점 이전)", S.contaminated),
-      row("블라인드 (학습 시점 이후)", S.blind),
-    ].join("");
+    const groups = [S.all, S.by_target.seoul, S.by_target.gap, ...fc.meta.horizons.map((h) => S.by_horizon[h])];
+    const bestMae = groups.map((g) => Math.min(...fc.meta.methods.map((w) => g[w].mae ?? Infinity)));
+    const bestHit = groups.map((g) => Math.max(...fc.meta.methods.map((w) => g[w].hit ?? -1)));
+    const rows = fc.meta.methods.map((w) => `<tr><td>${WHO[w]}</td>` + groups.map((g, i) => {
+      const m = g[w].mae, h = g[w].hit;
+      if (m == null) return `<td class="num">–</td>`;
+      const mt = m === bestMae[i] ? `<b>${m.toFixed(1)}</b>` : m.toFixed(1);
+      const ht = h === bestHit[i] ? `<b>${pc(h)}</b>` : pc(h);
+      return `<td class="num">${mt} · ${ht}</td>`;
+    }).join("") + "</tr>");
+    rows.push(`<tr><td class="sub">채점 건수</td>${groups.map((g) => `<td class="num sub">${g.claude.n}</td>`).join("")}</tr>`);
+    $("#fc-break tbody").innerHTML = rows.join("");
+  }
+
+  // ------------------------------------------------------------ 보정 가중치
+  function drawCoef() {
+    const svg = d3.select("#fc-coef");
+    const f = frame(svg, 300, { t: 14, r: 40, b: 24, l: 36 });
+    const pts = events.filter((e) => e.calib && e.calib.seoul).map((e) => ({ e, d: new Date(e.effective), ...e.calib.seoul }));
+    const x = d3.scaleTime(d3.extent(pts, (p) => p.d), [f.m.l, f.w - f.m.r]);
+    const y = d3.scaleLinear([Math.min(0, d3.min(pts, (p) => Math.min(p.a, p.b))), Math.max(1.6, d3.max(pts, (p) => Math.max(p.a, p.b)))], [f.h - f.m.b, f.m.t]).nice();
+    svg.append("g").attr("class", "grid").selectAll("line").data(y.ticks(5)).join("line")
+      .attr("x1", f.m.l).attr("x2", f.w - f.m.r).attr("y1", y).attr("y2", y);
+    svg.append("g").attr("class", "axis").attr("transform", `translate(${f.m.l - 4},0)`).call(d3.axisLeft(y).ticks(5));
+    svg.append("g").attr("class", "axis").attr("transform", `translate(0,${f.h - f.m.b})`).call(d3.axisBottom(x).ticks(d3.timeYear.every(f.w < 500 ? 5 : 3)).tickFormat(d3.timeFormat("%Y")));
+    svg.append("line").attr("class", "zero").attr("opacity", 0.35).attr("x1", f.m.l).attr("x2", f.w - f.m.r).attr("y1", y(1)).attr("y2", y(1));
+    svg.append("text").attr("class", "k0").attr("x", f.m.l + 2).attr("y", y(1) - 4).text("1 = 그대로");
+    const ser = [{ k: "a", name: "a (Claude 가중치)", col: css("--series-2") }, { k: "b", name: "b (추세 가중치)", col: css("--series-ref") }];
+    for (const s_ of ser) {
+      svg.append("path").attr("class", "line").attr("stroke", s_.col).attr("d", d3.line().curve(d3.curveStepAfter).x((p) => x(p.d)).y((p) => y(p[s_.k]))(pts));
+      svg.append("g").selectAll("circle").data(pts).join("circle").attr("cx", (p) => x(p.d)).attr("cy", (p) => y(p[s_.k]))
+        .attr("r", (p) => (p.e === state.sel ? 5 : 3)).attr("fill", s_.col).attr("stroke", css("--surface-1")).attr("stroke-width", 1.5);
+      const l = pts.at(-1);
+      svg.append("text").attr("class", "endlabel").attr("x", x(l.d) + 6).attr("y", y(l[s_.k]) + 4).text(l[s_.k].toFixed(2));
+    }
+    svg.append("g").selectAll("rect").data(pts).join("rect")
+      .attr("x", (p) => x(p.d) - 6).attr("y", f.m.t).attr("width", 12).attr("height", f.h - f.m.t - f.m.b).attr("fill", "transparent")
+      .style("cursor", "pointer")
+      .on("mousemove", (ev, p) => showTip(ev, `<b>${p.e.title}</b>${dText(p.e.effective)}<br>a ${p.a.toFixed(2)} · b ${p.b.toFixed(2)}<br>과거 확정 예측 ${p.n}건으로 맞춤`))
+      .on("mouseleave", hideTip)
+      .on("click", (ev, p) => select(p.e, true));
+    $("#fc-coef-legend").innerHTML = ser.map((s_) => `<span><i style="background:${s_.col}"></i>${s_.name}</span>`).join("");
   }
 
   // ------------------------------------------------------------ 산점도
@@ -99,10 +137,8 @@
     const pts = [];
     for (const e of events) for (const t of e.targets) {
       if (t.status !== "final" || t.actual == null) continue;
-      for (const who of ["claude", "trend"]) {
-        if (t[who] == null || (state.who !== "both" && state.who !== who)) continue;
-        pts.push({ e, t, who, x: t.actual, y: t[who] });
-      }
+      const who = state.who;
+      if (t[who] != null) pts.push({ e, t, who, x: t.actual, y: t[who] });
     }
     const ext = d3.extent(pts.flatMap((p) => [p.x, p.y]).concat([-5, 5]));
     const lim = Math.max(Math.abs(ext[0]), Math.abs(ext[1])) * 1.05;
@@ -125,23 +161,20 @@
     svg.append("text").attr("class", "k0").attr("x", f.w - f.m.r).attr("y", f.h - 4).attr("text-anchor", "end").text("실제 →");
     svg.append("text").attr("class", "k0").attr("x", f.m.l).attr("y", f.m.t - 2).text("↑ 예측");
 
-    const col = { claude: css("--series-1"), trend: css("--series-ref") };
-    const surf = css("--surface-1");
+    const mk = mark();
     svg.append("g").selectAll("circle").data(pts).join("circle")
       .attr("cx", (p) => x(p.x)).attr("cy", (p) => y(p.y)).attr("r", (p) => (p.e === state.sel ? 6 : 4.5))
-      .attr("fill", (p) => (p.who === "claude" ? col.claude : surf))
-      .attr("stroke", (p) => (p.who === "claude" ? surf : col.trend)).attr("stroke-width", 2)
+      .attr("fill", (p) => mk[p.who].fill).attr("stroke", (p) => mk[p.who].stroke).attr("stroke-width", 2)
       .attr("opacity", (p) => (p.e === state.sel ? 1 : 0.85))
       .style("cursor", "pointer")
       .on("mousemove", (ev, p) => showTip(ev,
         `<b>${p.e.title}</b>${dText(p.e.effective)} · ${TARGET[p.t.target]} ${p.t.h}개월 뒤<br>` +
-        `${p.who === "claude" ? "Claude 예측" : "추세 기준선"} ${pctTxt(p.y, UNIT[p.t.target])} · 실제 ${pctTxt(p.x, UNIT[p.t.target])}<br>` +
+        `${WHO[p.who]} ${pctTxt(p.y, UNIT[p.t.target])} · 실제 ${pctTxt(p.x, UNIT[p.t.target])}<br>` +
         `오차 ${num(p.y - p.x)}%p · 방향 ${dir(p.y) === dir(p.x) ? "적중" : "빗나감"}`))
       .on("mouseleave", hideTip)
       .on("click", (ev, p) => select(p.e, true));
-    const leg = [];
-    if (state.who !== "trend") leg.push(`<span><i style="background:${col.claude};height:8px;width:8px;border-radius:50%"></i>Claude 예측</span>`);
-    if (state.who !== "claude") leg.push(`<span><i style="background:none;border:2px solid ${col.trend};height:8px;width:8px;border-radius:50%"></i>추세 기준선</span>`);
+    const sc = S.all[state.who];
+    const leg = [`<span><i style="background:${mk[state.who].fill};border:2px solid ${mk[state.who].stroke};height:10px;width:10px;border-radius:50%"></i>${WHO[state.who]} (오차 ${sc.mae.toFixed(1)}%p · 방향 ${Math.round(sc.hit * 100)}%)</span>`];
     leg.push(`<span><i style="background:${css("--grid")};height:10px;width:12px"></i>방향 적중 영역</span>`);
     $("#fc-scatter-legend").innerHTML = leg.join("");
   }
@@ -169,8 +202,8 @@
     const ks = d3.range(-12, 13);
     const x = d3.scalePoint(ks, [f.m.l, f.w - f.m.r]);
     const pts = (who) => [{ k: -1, v: 0 }].concat(targets.filter((t) => t[who] != null).map((t) => ({ k: t.h - 1, v: t[who], t })));
-    const cl = pts("claude"), tr = pts("trend");
-    const vals = path.map((d) => d.v).concat(cl.map((d) => d.v), tr.map((d) => d.v), [0]).filter((v) => v != null);
+    const cl = pts("claude"), tr = pts("trend"), ca = pts("calib");
+    const vals = path.map((d) => d.v).concat(cl.map((d) => d.v), tr.map((d) => d.v), ca.map((d) => d.v), [0]).filter((v) => v != null);
     const y = d3.scaleLinear(d3.extent(vals), [f.h - f.m.b, f.m.t]).nice();
     svg.append("g").attr("class", "grid").selectAll("line").data(y.ticks(5)).join("line")
       .attr("x1", f.m.l).attr("x2", f.w - f.m.r).attr("y1", y).attr("y2", y);
@@ -189,12 +222,15 @@
     svg.append("line").attr("class", "evline").attr("x1", x(0)).attr("x2", x(0)).attr("y1", f.m.t).attr("y2", f.h - f.m.b);
 
     const line = d3.line().defined((d) => d.v != null && x(d.k) != null).x((d) => x(d.k)).y((d) => y(d.v));
-    const cA = css("--series-1"), cC = css("--series-2"), cT = css("--series-ref"), surf = css("--surface-1");
+    const cA = css("--series-1"), cC = css("--series-2"), cT = css("--series-ref"), cK = css("--series-3"), surf = css("--surface-1");
     svg.append("path").attr("class", "line").attr("stroke", cA).attr("d", line(path));
     svg.append("path").attr("class", "trend").attr("d", line(tr));
     svg.append("path").attr("fill", "none").attr("stroke", cC).attr("stroke-width", 1.5).attr("opacity", 0.7).attr("d", line(cl));
     svg.append("g").selectAll("circle").data(tr.slice(1)).join("circle")
       .attr("cx", (d) => x(d.k)).attr("cy", (d) => y(d.v)).attr("r", 4).attr("fill", surf).attr("stroke", cT).attr("stroke-width", 2);
+    svg.append("g").selectAll("rect").data(ca.slice(1)).join("rect")
+      .attr("x", (d) => x(d.k) - 5).attr("y", (d) => y(d.v) - 5).attr("width", 10).attr("height", 10)
+      .attr("transform", (d) => `rotate(45 ${x(d.k)} ${y(d.v)})`).attr("fill", cK).attr("stroke", surf).attr("stroke-width", 2);
     svg.append("g").selectAll("circle").data(cl.slice(1)).join("circle")
       .attr("cx", (d) => x(d.k)).attr("cy", (d) => y(d.v)).attr("r", 5).attr("fill", cC).attr("stroke", surf).attr("stroke-width", 2);
     // 끝 라벨 (Claude 12개월 예측)
@@ -209,18 +245,20 @@
         const k = ks.reduce((a, b) => (Math.abs(x(b) - px) < Math.abs(x(a) - px) ? b : a));
         cross.attr("x1", x(k)).attr("x2", x(k)).style("opacity", 1);
         const a = path.find((d) => d.k === k);
-        const c = cl.find((d) => d.k === k && d.t), t = tr.find((d) => d.k === k && d.t);
+        const c = cl.find((d) => d.k === k && d.t), t = tr.find((d) => d.k === k && d.t), q = ca.find((d) => d.k === k && d.t);
         const mm = months[m0 + k];
         showTip(ev, `<b>${k === 0 ? "시행 달" : (k > 0 ? "+" : "") + k + "개월"}${mm ? ` (${ymText(mm)}${lastFinal && mm > lastFinal ? ", 미확정" : ""})` : ""}</b>` +
           `<span style="color:${cA}">●</span> 실제 ${pctTxt(a && a.v, unit)}` +
           (c ? `<br><span style="color:${cC}">●</span> Claude 예측 (${c.t.h}개월 뒤) ${pctTxt(c.v, unit)}` : "") +
-          (t ? `<br><span style="color:${cT}">○</span> 추세 기준선 ${pctTxt(t.v, unit)}` : ""));
+          (t ? `<br><span style="color:${cT}">○</span> 추세 기준선 ${pctTxt(t.v, unit)}` : "") +
+          (q ? `<br><span style="color:${cK}">◆</span> 보정 모델 ${pctTxt(q.v, unit)}` : ""));
       })
       .on("mouseleave", () => { cross.style("opacity", 0); hideTip(); });
     wrap.querySelector(".chart-legend").innerHTML =
       `<span><i style="background:${cA}"></i>실제</span>` +
       `<span><i style="background:${cC};height:8px;width:8px;border-radius:50%"></i>Claude 예측</span>` +
-      `<span><i style="background:none;border-top:2px dashed ${cT};height:0"></i>추세 기준선</span>`;
+      `<span><i style="background:none;border-top:2px dashed ${cT};height:0"></i>추세 기준선</span>` +
+      `<span><i style="background:${cK};height:8px;width:8px;transform:rotate(45deg)"></i>보정 모델</span>`;
   }
 
   function hitCell(t, who) {
@@ -244,10 +282,14 @@
     if (ae && ae.its) pathChart(box, "서울 가격지수", "%", seoulPath(ae), tS, e);
     if (ae && ae.did && tG.length) pathChart(box, `격차: ${e.treated_label} − ${e.control_label}`, "%p", gapPath(ae), tG, e);
 
+    $("#fc-calib-note").innerHTML = Object.entries(e.calib || {}).map(([tg, c]) =>
+      `보정 모델 (${TARGET[tg]}): 실제 ≈ ${c.a.toFixed(2)} × Claude + ${c.b.toFixed(2)} × 추세 — ` +
+      (c.n ? `이 이슈 직전까지 결과가 확정된 과거 예측 ${c.n}건으로 맞춤` : "확정된 과거 예측이 없어 반반으로 둠")).join("<br>");
     $("#fc-ev-table tbody").innerHTML = e.targets.map((t) => {
       const pv = t.status !== "final" && t.actual != null;
       return `<tr><td>${TARGET[t.target]}</td><td class="num">${t.h}개월 뒤</td>` +
         `<td class="num">${pctTxt(t.claude, UNIT[t.target])}</td><td class="num">${pctTxt(t.trend, UNIT[t.target])}</td>` +
+        `<td class="num">${pctTxt(t.avg, UNIT[t.target])}</td><td class="num">${pctTxt(t.calib, UNIT[t.target])}</td>` +
         `<td class="num${pv ? " pv" : ""}">${t.actual == null ? (t.status === "none" ? "결과 없음" : "–") : pctTxt(t.actual, UNIT[t.target]) + (pv ? " 잠정" : "")}</td>` +
         `<td class="num">${t.claude_err == null ? "–" : num(t.claude_err) + "%p"}</td><td>${hitCell(t, "claude")}</td></tr>`;
     }).join("");
@@ -272,10 +314,11 @@
         const g = by("gap", h);
         return `<td class="num">${cell(by("seoul", h))}${g ? `<span class="ci">격차 ${cell(g)}</span>` : ""}</td>`;
       }).join("");
-      const mc = mae(e, "claude"), mt = mae(e, "trend");
+      const mc = mae(e, "claude"), mt = mae(e, "trend"), mk_ = mae(e, "calib");
+      const f1 = (v) => (v == null ? "–" : v.toFixed(1));
       return `<tr data-id="${e.id}" class="${state.sel === e ? "sel" : ""}"><td class="num" style="text-align:left">${dText(e.effective)}</td>` +
         `<td>${e.title}<span class="ci">${e.blind ? "블라인드" : KIND[e.kind]}</span></td>${hs}` +
-        `<td class="num">${mc == null ? "–" : mc.toFixed(1)} · ${mt == null ? "–" : mt.toFixed(1)}</td></tr>`;
+        `<td class="num">${f1(mc)} · ${f1(mt)} · ${f1(mk_)}</td></tr>`;
     }).join("");
     document.querySelectorAll("#fc-table tbody tr").forEach((tr) => tr.addEventListener("click", () => {
       select(events.find((e) => e.id === tr.dataset.id), true);
@@ -284,13 +327,13 @@
 
   function select(e, scroll) {
     state.sel = e;
-    renderDetail(); drawScatter(); renderTable();
+    renderDetail(); drawScatter(); drawCoef(); renderTable();
     if (scroll) $("#fc-detail").scrollIntoView({ behavior: "smooth", block: "start" });
   }
   const visible = () => !$("#view-forecast").hidden;
   function render() {
     if (!visible()) return;
-    renderTiles(); renderBreak(); drawScatter(); renderDetail(); renderTable();
+    renderTiles(); renderBreak(); drawScatter(); drawCoef(); renderDetail(); renderTable();
   }
 
   document.querySelectorAll("[data-who]").forEach((b) => b.addEventListener("click", () => {
