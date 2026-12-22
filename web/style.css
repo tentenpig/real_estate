@@ -168,3 +168,4 @@ td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
 .tab { padding: 8px 14px 10px; font-size: 14px; color: var(--text-secondary); text-decoration: none; border-bottom: 2px solid transparent; margin-bottom: -1px; white-space: nowrap; }
 .tab:hover { color: var(--text-primary); }
 .tab[aria-current="page"] { color: var(--text-primary); font-weight: 600; border-bottom-color: var(--text-primary); }
+@media (max-width: 480px) { .tab { padding-left: 9px; padding-right: 9px; } }

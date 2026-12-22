@@ -1,0 +1,57 @@
+.s-page { max-width: 760px; margin-left: auto; margin-right: auto; }
+.s-page section { margin-top: 12px; }
+.s-page section h3 { margin-top: 0; }
+.s-page .top { align-items: center; }
+.s-page h1 { overflow-wrap: anywhere; }
+
+.s-list { display: grid; gap: 10px; }
+.s-card { display: block; background: var(--surface-1); border: 1px solid var(--border); border-radius: 12px; padding: 12px 16px; color: inherit; text-decoration: none; }
+.s-card:hover { border-color: var(--text-secondary); }
+.s-card.past { opacity: .7; }
+.s-card-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.s-kind { display: inline-block; flex-shrink: 0; font-size: 12px; font-weight: 600; padding: 2px 8px; border-radius: 6px; background: var(--grid); color: var(--text-secondary); margin-right: 4px; }
+.s-kind.s-subscription { color: var(--series-1); background: color-mix(in srgb, var(--series-1) 13%, transparent); }
+.s-kind.s-rental { color: var(--series-2); background: color-mix(in srgb, var(--series-2) 13%, transparent); }
+.s-next { font-size: 13px; color: var(--text-secondary); text-align: right; }
+.s-next strong { color: var(--series-1); }
+.s-title { font-size: 16px; margin: 8px 0 0; overflow-wrap: anywhere; }
+.s-star { color: var(--series-2); }
+.s-sub { margin: 4px 0 0; font-size: 13px; line-height: 1.5; color: var(--text-secondary); overflow-wrap: anywhere; }
+.s-empty { text-align: center; color: var(--text-secondary); font-size: 14px; padding: 32px 0; margin: 0; }
+.s-more { display: block; margin: 16px auto 0; padding: 8px; font-size: 13px; }
+.s-back { display: inline-block; color: var(--series-1); text-decoration: none; font-size: 14px; padding: 4px 0; margin-bottom: 10px; }
+.s-hidden-row { display: grid; gap: 6px; }
+.s-hidden-row .s-btn { justify-self: end; }
+
+.s-btn { display: inline-block; border: 1px solid var(--border); border-radius: 8px; background: var(--surface-1); color: var(--text-primary); font: inherit; font-size: 13px; padding: 8px 12px; text-align: center; text-decoration: none; cursor: pointer; }
+.s-btn[aria-pressed="true"] { color: var(--series-2); border-color: var(--series-2); }
+.s-btn.primary { display: block; margin-top: 12px; padding: 11px; background: var(--text-primary); border-color: var(--text-primary); color: var(--surface-1); font-weight: 600; }
+
+.s-cal-nav { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+.s-cal-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 2px; text-align: center; }
+.s-wd { font-size: 12px; color: var(--text-secondary); padding-bottom: 4px; }
+.s-day { min-height: 50px; padding: 6px 0; display: flex; flex-direction: column; align-items: center; gap: 3px; border: 1px solid transparent; border-radius: 8px; background: none; color: var(--text-primary); font: inherit; font-size: 13px; cursor: pointer; }
+.s-wd:first-child, .s-day.sun { color: var(--up); }
+.s-day small { font-size: 11px; font-weight: 600; color: var(--series-1); }
+.s-day.past { opacity: .6; }
+.s-day.today { border-color: var(--text-secondary); }
+.s-day[aria-pressed="true"] { background: var(--text-primary); color: var(--surface-1); opacity: 1; }
+.s-day[aria-pressed="true"] small { color: inherit; }
+
+.s-detail-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
+.s-detail-head h1 { margin-top: 8px; }
+.s-detail-head .s-btn { flex-shrink: 0; }
+.s-text { font-size: 14px; line-height: 1.6; margin: 8px 0 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+.s-facts { margin: 0; font-size: 14px; }
+.s-facts > div { display: flex; justify-content: space-between; gap: 20px; padding: 9px 0; border-bottom: 1px solid var(--grid); line-height: 1.5; }
+.s-facts dt { color: var(--text-secondary); flex: 0 0 auto; max-width: 40%; }
+.s-facts dd { margin: 0; text-align: right; overflow-wrap: anywhere; min-width: 0; }
+.s-dates { list-style: none; margin: 0; padding: 0; font-size: 14px; display: grid; gap: 8px; }
+.s-dates li { display: flex; justify-content: space-between; gap: 12px; }
+.s-dates li span:last-child { white-space: nowrap; }
+.s-dates .past { color: var(--text-secondary); text-decoration: line-through; }
+.s-dates .next { color: var(--series-1); font-weight: 600; }
+.s-scroll { overflow-x: auto; }
+.s-links { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+.s-foot { display: flex; justify-content: space-between; align-items: center; margin-top: 20px; }
+.s-scroll th { white-space: nowrap; }

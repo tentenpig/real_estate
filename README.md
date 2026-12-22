@@ -32,7 +32,7 @@ data/
   trades/YYYY.csv.gz 연도별 실거래 원장 (거래 1건 = 1행, 계약년월 기준)
   fetch_log.csv      (자치구, 년월)별 마지막 수집일
   complexes_geo.csv  단지별 좌표 (한 번 받으면 다시 호출하지 않음)
-web/                 정적 페이지: index.html(시세 지도), analysis.html(이슈 분석 · 예측 검증 탭)
+web/                 정적 페이지: index.html(시세 지도), analysis.html(이슈 분석 · 예측 검증 탭), subscriptions.html(청약 공고)
 .github/workflows/update-data.yml  주간 자동 갱신
 .github/workflows/pages.yml        web/ 를 GitHub Pages로 배포
 ```
@@ -176,3 +176,11 @@ python -m etl.analysis
 - **오염**: Claude는 학습 데이터로 과거 결과를 봤을 수 있습니다. `predictions.KNOWLEDGE_CUTOFF` 이전 이슈는 '오염 가능',
   이후 이슈만 '블라인드'로 따로 집계합니다. 새 이슈를 추가하면 그 시점에 예측을 덧붙여야 진짜 사전 예측이 쌓입니다.
 - 주간 자동 갱신에서 `python -m etl.forecast build`로 다시 채점됩니다.
+
+## 청약 공고 (`subscriptions.html`)
+
+청약·임대·공공사업 공고의 일정, 주택형, 가격, 링크를 목록·달력·스크랩으로 봅니다.
+
+- 내용은 `web/data/subscriptions.json` 한 파일입니다. 고쳐서 푸시하면 페이지가 다시 배포됩니다.
+- 형식 검사와 날짜·정렬 로직(`web/subscriptions-core.js`) 검사는 `tests/test_subscriptions.py`에 있습니다(로직 검사에는 node 필요).
+- 스크랩·숨기기는 보는 브라우저에만 저장됩니다(기기 간 공유 안 됨).
