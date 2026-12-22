@@ -6,7 +6,7 @@ name: 페이지 배포 (GitHub Pages)
 on:
   push:
     branches: [claude/wizardly-goodall-a26u10]
-    paths: ["web/**", ".github/workflows/pages.yml"]
+    paths: ["web/**", "etl/subs_geo.py", ".github/workflows/pages.yml"]
   workflow_run:
     workflows: ["실거래가 데이터 갱신"]
     types: [completed]
@@ -41,6 +41,12 @@ jobs:
         run: |
           python3 -c 'import json,os; print("window.KAKAO_JS_KEY = %s;" % json.dumps(os.environ.get("KAKAO_JS_KEY","").strip()))' > web/config.js
           if [ -z "$KAKAO_JS_KEY" ]; then echo "::notice::KAKAO_JS_KEY 변수가 없어 기본 지도로 배포합니다."; fi
+      # 새로 추가된 청약 매물의 좌표를 채운다. 실패해도 저장된 좌표로 배포한다.
+      - name: 청약 매물 좌표
+        continue-on-error: true
+        env:
+          KAKAO_REST_API_KEY: ${{ secrets.KAKAO_REST_API_KEY }}
+        run: python3 -m etl.subs_geo
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:

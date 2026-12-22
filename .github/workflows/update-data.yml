@@ -79,6 +79,7 @@ jobs:
             echo "::warning::KAKAO_REST_API_KEY 가 없어 단지 좌표 수집을 건너뜁니다."
           else
             python -m etl.geocode --max-minutes 60
+            python -m etl.subs_geo
           fi
       # 세대수·동수 (K-apt). 활용신청이 안 됐거나 실패해도 나머지는 계속한다.
       - name: 단지 세대수
@@ -102,7 +103,7 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add data web/data/seoul.json web/data/complexes.json web/data/analysis.json web/data/forecast.json web/data/units.json web/data/cx
+          git add data web/data/seoul.json web/data/complexes.json web/data/analysis.json web/data/forecast.json web/data/subscription_geo.json web/data/units.json web/data/cx
           if git diff --cached --quiet; then echo "변경 없음"; exit 0; fi
           git commit -m "data: 실거래가 갱신 $(date -u +%Y-%m-%d)"
           git push

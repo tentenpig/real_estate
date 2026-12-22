@@ -60,7 +60,47 @@
   }
   const daysInMonth = (month) => new Date(Date.UTC(+month.slice(0, 4), +month.slice(5, 7), 0)).getUTCDate();
 
-  const api = { toDateStr, weekday, formatDay, eventsOf, nextDate, upcoming, scrapped, eventsByDay, dDay, shiftMonth, daysInMonth };
+  /** 지도에 찍을 매물. places(subscription_places.json)가 없으면 공고의 주소 하나를 매물로 본다. 주소도 없으면 빈 목록 */
+  function placesOf(item) {
+    if (item.places) return item.places;
+    return item.address ? [{ name: item.title, address: item.address, query: item.mapQuery, units: item.units }] : [];
+  }
+  /** 좌표 파일(subscription_geo.json)의 키. etl/subs_geo.py 의 place_key 와 같아야 한다 */
+  const placeKey = (p) => `${p.address ?? ""}|${p.query ?? p.name}`;
+
+  /** '8억 8,350만' → 88350(만원). 범위·월세가 섞인 문자열이면 보증금의 [최소, 최대]. 금액이 없으면 null */
+  function deposits(price) {
+    const text = (price ?? "").split("/")[0];
+    const vals = [...text.matchAll(/(?:([\d,.]+)\s*억)?\s*(?:([\d,]+)\s*만)?/g)].filter((m) => m[1] || m[2])
+      .map((m) => (m[1] ? parseFloat(m[1].replaceAll(",", "")) * 10000 : 0) + (m[2] ? +m[2].replaceAll(",", "") : 0));
+    return vals.length ? [Math.min(...vals), Math.max(...vals)] : null;
+  }
+  const short = (v) => (v >= 10000 ? `${+(v / 10000).toFixed(1)}억` : `${v.toLocaleString("ko-KR")}만`);
+
+  /** 지도 라벨용 짧은 가격: '8.8억~11.7억'. 금액이 하나도 없으면 null */
+  function priceSpan(units) {
+    const all = (units ?? []).map((u) => deposits(u.price)).filter(Boolean).flat();
+    if (!all.length) return null;
+    const lo = short(Math.min(...all)), hi = short(Math.max(...all));
+    return lo === hi ? lo : `${lo}~${hi}`;
+  }
+
+  /** 공고들의 매물을 위치별로 묶는다. 같은 단지가 여러 공고에 나오면 한 묶음이 된다 */
+  function groupPlaces(items, geo) {
+    const map = new Map();
+    for (const item of items) {
+      for (const place of placesOf(item)) {
+        const g = geo[placeKey(place)];
+        if (!g || g.lat == null) continue;
+        const key = `${g.lat.toFixed(5)},${g.lng.toFixed(5)}`;
+        if (!map.has(key)) map.set(key, { key, lat: g.lat, lng: g.lng, approx: !!g.approx, entries: [] });
+        map.get(key).entries.push({ item, place });
+      }
+    }
+    return [...map.values()];
+  }
+
+  const api = { placesOf, placeKey, priceSpan, groupPlaces, toDateStr, weekday, formatDay, eventsOf, nextDate, upcoming, scrapped, eventsByDay, dDay, shiftMonth, daysInMonth };
   if (typeof module !== "undefined") module.exports = api;
   else root.SubCore = api;
 })(this);

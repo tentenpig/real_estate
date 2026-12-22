@@ -1,7 +1,7 @@
-// 청약 공고 페이지. 내용은 data/subscriptions.json, 상세는 주소의 #<항목 id>.
+// 청약 공고 페이지. 내용은 data/subscriptions.json, 공고에 나온 단지는 data/subscription_places.json, 상세는 주소의 #<항목 id>.
 // 스크랩·숨기기는 이 브라우저(localStorage)에만 저장한다.
 (function () {
-  const C = window.SubCore;
+  const C = window.SubCore, SubMap = window.SubMap;
   const KIND = { subscription: "청약", rental: "임대", public: "공공사업", etc: "기타" };
   const root = document.getElementById("app");
   const today = C.toDateStr(new Date());
@@ -153,6 +153,11 @@
             hasArea && el("td", { class: "num" }, u.area !== undefined ? `${u.area}㎡` : "-"),
             el("td", { class: "num" }, u.count !== undefined ? num(u.count) : "-"),
             hasPrice && el("td", { class: "num" }, u.price ?? "-"))))))),
+      item.places?.length > 1 && el("section", {}, el("h3", {}, `매물 ${item.places.length}곳`),
+        el("ul", { class: "s-places" }, item.places.map((p) => el("li", {},
+          el("button", { type: "button", disabled: !SubMap.located(p), title: SubMap.located(p) ? null : "위치 미확인", onclick: () => SubMap.focus(p) },
+            el("span", {}, p.name),
+            el("span", {}, [C.priceSpan(p.units), p.units?.some((u) => u.count) && `${num(p.units.reduce((s, u) => s + (u.count ?? 0), 0))}세대`].filter(Boolean).join(" · "))))))),
       item.facts?.length > 0 && el("section", {}, el("h3", {}, "요약"), el("dl", { class: "s-facts" }, item.facts.map((f) => fact(f.label, f.value)))),
       item.memo && el("section", {}, el("h3", {}, "메모"), el("p", { class: "s-text" }, item.memo)),
       el("div", { class: "s-links" },
@@ -165,12 +170,23 @@
     ];
   }
 
+  /** 지도에 보일 공고: 지금 목록에 보이는 것 (달력은 그 달에 일정이 있는 것) */
+  function mapItems() {
+    const { list, scraps, hidden } = state;
+    if (state.showHidden) return list.filter((x) => x.id in hidden);
+    if (state.view === "scrap") return C.scrapped(list, today, scraps).map((r) => r.item);
+    const visible = list.filter((x) => !(x.id in hidden));
+    if (state.view === "calendar") return visible.filter((x) => C.eventsOf(x).some((d) => d.date.startsWith(state.month)));
+    return C.upcoming(visible, today).map((r) => r.item);
+  }
+
   const currentId = () => { try { return decodeURIComponent(location.hash.slice(1)); } catch { return ""; } };
   function render() {
     const id = currentId();
     const item = state.list.find((x) => x.id === id);
     document.title = item ? `${item.title} · 청약 공고` : "청약 공고";
     root.replaceChildren(...(id ? detailPage(item) : listPage()).filter(Boolean));
+    if (item) SubMap.show([item], { solo: true }); else SubMap.show(mapItems());
   }
 
   let listScroll = 0, shownId = currentId();
@@ -190,8 +206,9 @@
     }
   });
 
-  fetch("data/subscriptions.json", { cache: "no-cache" })
-    .then((r) => { if (!r.ok) throw new Error(r.status); return r.json(); })
-    .then((list) => { state.list = list; render(); })
+  const load = (name) => fetch(`data/${name}.json`, { cache: "no-cache" }).then((r) => { if (!r.ok) throw new Error(r.status); return r.json(); });
+  Promise.all([load("subscriptions"), load("subscription_places").catch(() => ({}))])
+    .then(([list, places]) => list.map((x) => (places[x.id] ? { ...x, places: places[x.id] } : x)))
+    .then(async (list) => { state.list = list; render(); await SubMap.ready; if (currentId()) render(); })
     .catch(() => root.replaceChildren(el("p", { class: "s-empty" }, "공고를 불러오지 못했습니다. 새로고침해 주세요.")));
 })();

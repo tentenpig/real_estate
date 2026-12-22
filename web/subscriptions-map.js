@@ -1,0 +1,152 @@
+// 청약 공고 페이지의 매물 지도. subscriptions.js 가 SubMap.show(공고들, {solo}) 로 보여 줄 공고를 정한다.
+// 매물 = 공고에 나온 단지·블록(places). 좌표는 data/subscription_geo.json (etl/subs_geo.py).
+(function () {
+  const C = window.SubCore;
+  const KIND = { subscription: "청약", rental: "임대", public: "공공사업", etc: "기타" };
+  const root = document.querySelector(".viz-root");
+  const aside = document.querySelector(".s-map");
+  const head = document.getElementById("map-head");
+  const panel = document.getElementById("place");
+  const today = C.toDateStr(new Date());
+  const css = (v) => getComputedStyle(root).getPropertyValue(v).trim();
+  const color = (kind) => css(kind === "subscription" ? "--series-1" : kind === "rental" ? "--series-2" : "--series-ref");
+  const esc = (s) => String(s).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
+  const num = (n) => n.toLocaleString("ko-KR");
+  const naver = (q) => `https://map.naver.com/p/search/${encodeURIComponent(q)}`;
+
+  let view = null, geo = {}, dots, labels;
+  let groups = [], picked = null, shown = { items: [], solo: false }, fitted = null;
+
+  const total = (units) => (units ?? []).reduce((s, u) => s + (u.count ?? 0), 0);
+  const priceOf = (g) => C.priceSpan(g.entries.flatMap((e) => e.place.units ?? []));
+  const nameOf = (g) => g.entries[0].place.name;
+
+  function tipHtml(g) {
+    return `<b>${esc(nameOf(g))}</b>` + g.entries.map(({ item, place }) => {
+      const n = total(place.units);
+      return `${KIND[item.kind]} · ${esc(item.title)}<br>` + [C.priceSpan(place.units), n && `${num(n)}세대`].filter(Boolean).join(" · ");
+    }).join("<br>") + (g.approx ? "<br>(대략 위치)" : "");
+  }
+
+  function pick(g) {
+    picked = picked === g ? null : g;
+    draw();
+    renderPanel();
+  }
+
+  // 라벨은 서로 겹치지 않는 것만 그린다. 고른 매물, 일정이 가까운 공고(목록 순서)가 먼저다
+  function drawLabels() {
+    labels.clear();
+    const taken = [];
+    for (const g of [picked, ...groups].filter((x, i, a) => x && a.indexOf(x) === i)) {
+      if (!view.inView(g.lat, g.lng, 0.1)) continue;
+      const price = priceOf(g), more = g.entries.length > 1 ? ` · 공고 ${g.entries.length}건` : "";
+      const sub = (price ?? "가격 미정") + more;
+      const w = Math.min(170, Math.max(nameOf(g).length * 11.5, sub.length * 8)) + 18;
+      const p = view.point(g.lat, g.lng);
+      const box = [p.x - w / 2, p.y - 54, p.x + w / 2, p.y - 8];
+      if (g !== picked && taken.some((b) => box[0] < b[2] && box[2] > b[0] && box[1] < b[3] && box[3] > b[1])) continue;
+      taken.push(box);
+      view.label(labels, g.lat, g.lng, `sub-label s-${g.entries[0].item.kind}${g === picked ? " on" : ""}`,
+        `<b>${esc(nameOf(g))}</b><span>${esc(sub)}</span>`, null, () => pick(g));
+    }
+  }
+
+  function draw() {
+    dots.clear();
+    for (const g of groups) {
+      const on = g === picked;
+      view.circle(dots, g.lat, g.lng, {
+        radius: on ? 10 : 7, fillColor: color(g.entries[0].item.kind), fillOpacity: g.approx ? 0.45 : 0.95,
+        color: on ? "#191919" : "#ffffff", weight: on ? 3 : 2,
+      }, () => tipHtml(g), () => pick(g));
+    }
+    drawLabels();
+  }
+
+  function unitTable(units) {
+    if (!units?.length) return "";
+    const has = (k) => units.some((u) => u[k] !== undefined);
+    const col = (k, h, f) => has(k) ? { h, f: (u) => (u[k] !== undefined ? f(u[k]) : "-") } : null;
+    const cols = [col("area", "전용", (v) => `${v}㎡`), col("count", "세대", num), col("price", "가격", esc)].filter(Boolean);
+    return `<table><thead><tr><th>주택형</th>${cols.map((c) => `<th class="num">${c.h}</th>`).join("")}</tr></thead><tbody>` +
+      units.map((u) => `<tr><td>${esc(u.type)}</td>${cols.map((c) => `<td class="num">${c.f(u)}</td>`).join("")}</tr>`).join("") + "</tbody></table>";
+  }
+
+  function renderPanel() {
+    panel.hidden = !picked;
+    if (!picked) return;
+    const g = picked;
+    panel.innerHTML = `<button type="button" class="s-place-x" aria-label="닫기">✕</button><h2>${esc(nameOf(g))}</h2>` +
+      `<p class="sub">${esc(g.entries.map((e) => e.place.address).find(Boolean) ?? g.entries[0].item.region ?? "")}` +
+      (g.approx ? ` <span class="s-approx">대략 위치 · 정확한 지번 미정</span>` : "") + "</p>" +
+      g.entries.map(({ item, place }) => {
+        const next = C.nextDate(item, today), n = total(place.units);
+        const when = next ? `${esc(next.label)} ${C.formatDay(next.date)} · <strong>${C.dDay(next.date, today)}</strong>`
+          : C.eventsOf(item).length ? "일정 지남" : "일정 미정";
+        const solo = shown.solo && shown.items[0]?.id === item.id;
+        return `<div class="s-place-entry"><div class="s-card-head"><span><span class="s-kind s-${item.kind}">${KIND[item.kind]}</span>${esc(item.title)}</span></div>` +
+          `<p class="sub">${when}${n ? ` · ${num(n)}세대` : ""}</p>${place.note ? `<p class="s-place-note">${esc(place.note)}</p>` : ""}` +
+          `<div class="s-scroll">${unitTable(place.units)}</div>` +
+          `<div class="s-links">${solo ? "" : `<a class="s-btn" href="#${item.id}">이 공고 보기</a>`}` +
+          (item.noticeUrl ? `<a class="s-btn" href="${esc(item.noticeUrl)}" target="_blank" rel="noopener noreferrer">공고문 ↗</a>` : "") + "</div></div>";
+      }).join("") +
+      `<a class="linkbtn s-place-naver" href="${naver(g.entries[0].place.query ?? nameOf(g))}" target="_blank" rel="noopener noreferrer">네이버 지도에서 보기 ↗</a>`;
+    panel.querySelector(".s-place-x").addEventListener("click", () => pick(g));
+    panel.scrollTop = 0;
+  }
+
+  function fitAll() {
+    if (!groups.length) return;
+    const lat = groups.map((g) => g.lat), lng = groups.map((g) => g.lng);
+    // 라벨이 점 위에 붙으므로 위쪽·좌우에 여유를 둔다
+    const dy = Math.max((Math.max(...lat) - Math.min(...lat)) * 0.12, 0.002), dx = Math.max((Math.max(...lng) - Math.min(...lng)) * 0.12, 0.002);
+    view.fit([[Math.min(...lat) - dy / 2, Math.min(...lng) - dx], [Math.max(...lat) + dy, Math.max(...lng) + dx]], { maxZoom: 15 });
+  }
+
+  function refresh() {
+    if (!view) return;
+    const { items, solo } = shown;
+    const keep = picked?.key;
+    groups = C.groupPlaces(items, geo);
+    picked = groups.find((g) => g.key === keep) ?? null;
+    const missing = items.flatMap(C.placesOf).filter((p) => geo[C.placeKey(p)]?.lat == null).length;
+    head.innerHTML = solo
+      ? `<b>${esc(items[0].title)}</b><span>${groups.length ? `매물 ${groups.length}곳` : "지도에 표시할 매물이 없는 공고입니다"}${missing && groups.length ? ` (위치 미확인 ${missing}곳)` : ""}</span><a class="linkbtn" href="#">모든 공고 보기</a>`
+      : `<b>공고 ${items.length}건</b><span>매물 ${groups.length}곳</span>`;
+    // 보여 줄 공고가 바뀐 때만 지도를 맞춘다. 스크랩 표시 등으로 다시 그릴 때는 움직이지 않는다
+    const sig = `${solo}|${items.map((x) => x.id).sort().join()}`;
+    if (sig !== fitted) { fitted = sig; fitAll(); }
+    draw();
+    renderPanel();
+  }
+
+  window.SubMap = {
+    show(items, { solo = false } = {}) { shown = { items, solo }; refresh(); },
+    /** 목록에서 매물 하나를 골랐을 때: 지도 밖에서 고른 것이라 그 위치로 옮긴다 */
+    focus(place) {
+      const g = groups.find((x) => x.entries.some((e) => e.place === place));
+      if (!view || !g) return;
+      picked = null;
+      pick(g);
+      view.flyTo(g.lat, g.lng, Math.max(view.zoom(), 15));
+      if (matchMedia("(max-width: 979px)").matches) aside.scrollIntoView({ behavior: "smooth", block: "start" });
+    },
+    located: (place) => geo[C.placeKey(place)]?.lat != null,
+    ready: (async () => {
+      try {
+        const r = await fetch("data/subscription_geo.json", { cache: "no-cache" });
+        if (r.ok) geo = await r.json();
+        const v = await window.MapView.create("map", { dark: matchMedia("(prefers-color-scheme: dark)").matches, minZoom: 8 });
+        dots = v.group(true); labels = v.group(true);
+        v.on("move", () => drawLabels());
+        view = v;
+        refresh();
+        addEventListener("resize", () => { view.resize(); drawLabels(); });
+      } catch (e) {
+        console.warn("지도를 불러오지 못했습니다:", e);
+        aside.hidden = true;
+      }
+    })(),
+  };
+})();

@@ -7,6 +7,8 @@ import subprocess
 import unittest
 from pathlib import Path
 
+from etl import subs_geo
+
 WEB = Path(__file__).resolve().parent.parent / "web"
 KINDS = {"subscription", "rental", "public", "etc"}
 TEXT = {"region", "summary", "memo", "address", "mapQuery", "priceRange"}
@@ -74,6 +76,47 @@ class DataTest(unittest.TestCase):
         self.assertEqual(len(validate([ok, ok])), 1)
 
 
+class PlacesTest(unittest.TestCase):
+    """지도에 찍는 매물 (subscription_places.json) 과 좌표 (subscription_geo.json)."""
+    def test_places_file(self):
+        ids = {x["id"] for x in json.loads((WEB / "data/subscriptions.json").read_text("utf-8"))}
+        for sid, places in json.loads((WEB / "data/subscription_places.json").read_text("utf-8")).items():
+            self.assertIn(sid, ids)
+            self.assertTrue(places, sid)
+            for p in places:
+                self.assertFalse(p.keys() - {"name", "address", "query", "units", "note"}, p)
+                # 시·군·구가 없으면 이름 검색 결과가 맞는 곳인지 가릴 수 없다
+                self.assertTrue(is_text(p["name"]) and subs_geo.district(p["address"]), p)
+                self.assertTrue(rows(p, "units", lambda r: is_text(r.get("type")) and isinstance(r.get("count", 0), int)
+                                     and is_num(r.get("area", 0)) and isinstance(r.get("price", ""), str)), p)
+
+    def test_geo_file(self):
+        for k, g in json.loads((WEB / "data/subscription_geo.json").read_text("utf-8")).items():
+            self.assertTrue(36.8 < g["lat"] < 38.1 and 126.3 < g["lng"] < 127.9, (k, g))
+
+    def test_locate(self):
+        calls = []
+
+        class Fake:
+            def _get(self, kind, q):
+                calls.append((kind, q))
+                return {("address", "서울특별시 강서구 마곡서로 1"): [{"y": "37.5", "x": "126.8", "address_type": "ROAD_ADDR"}],
+                        ("address", "경기도 평택시 고덕동"): [{"y": "37.0", "x": "127.0", "address_type": "REGION"}],
+                        ("keyword", "강북구 하늘채"): [{"y": "1", "x": "1", "address_name": "경기 평택시"},
+                                                  {"y": "37.6", "x": "127.0", "address_name": "서울 강북구 번동 1", "place_name": "하늘채"}]}.get((kind, q), [])
+        self.assertEqual(subs_geo.locate(Fake(), {"name": "a", "address": "서울특별시 강서구 마곡서로 1"})["method"], "address")
+        hit = subs_geo.locate(Fake(), {"name": "하늘채", "address": "서울특별시 강북구 번동"})
+        self.assertEqual((hit["method"], hit["lat"]), ("keyword", 37.6))
+        self.assertTrue(subs_geo.locate(Fake(), {"name": "b", "address": "경기도 평택시 고덕동 A1BL"})["approx"])
+        self.assertIsNone(subs_geo.locate(Fake(), {"name": "c", "address": "서울특별시 없는구"}))
+        # 저장된 좌표는 다시 받지 않고, 공고에서 빠진 것은 지운다
+        calls.clear()
+        items = [{"title": "t", "address": "서울특별시 강서구 마곡서로 1"}]
+        old = {"서울특별시 강서구 마곡서로 1|t": {"lat": 1, "lng": 2}, "x|y": {}}
+        geo, missing = subs_geo.update(items, old, Fake())
+        self.assertEqual((list(geo), missing, calls), (["서울특별시 강서구 마곡서로 1|t"], [], []))
+
+
 @unittest.skipUnless(shutil.which("node"), "node 없음")
 class CoreTest(unittest.TestCase):
     def run_js(self, expr):
@@ -103,3 +146,17 @@ class CoreTest(unittest.TestCase):
         got = self.run_js("""[C.dDay("2026-12-04", "2026-12-04"), C.dDay("2027-01-01", "2026-12-30"), C.dDay("2026-12-01", "2026-12-04"),
             C.shiftMonth("2026-12", 1), C.shiftMonth("2026-01", -1), C.daysInMonth("2028-02"), C.formatDay("2026-12-22")]""")
         self.assertEqual(got, ["D-day", "D-2", "D+3", "2027-01", "2025-12", 29, "12월 22일 (화)"])
+
+    def test_price(self):
+        got = self.run_js("""["8억 8,350만", "2억 2,000만 / 월 58.4만~61.1만", "5억 6,578만~5억 7,146만", "단지별 상이 (최고 11억 7,000만)", "공고문 참고"]
+            .map((price) => C.priceSpan([{ price }])).concat(C.priceSpan([{ price: "9,179만 / 월 38만" }, {}, { price: "1억 199만" }]), C.priceSpan())""")
+        self.assertEqual(got, ["8.8억", "2.2억", "5.7억", "11.7억", None, "9,179만~1억", None])
+
+    def test_places(self):
+        items = [{"id": "a", "title": "A", "address": "서울 강남구 1", "mapQuery": "q", "units": [], "dates": []}, {"id": "b", "title": "B", "dates": []},
+                 {"id": "c", "title": "C", "dates": [], "places": [{"name": "P", "address": "x"}, {"name": "R", "address": "z"}]}]
+        got = self.run_js("""%s.map((x) => C.placesOf(x).map(C.placeKey))""" % json.dumps(items))
+        self.assertEqual(got, [[subs_geo.place_key(p) for p in subs_geo.places_of(x)] for x in items])
+        got = self.run_js("""C.groupPlaces(%s, { "서울 강남구 1|q": { lat: 37.5, lng: 127 }, "x|P": { lat: 37.5, lng: 127, approx: true } })
+            .map((g) => g.entries.map((e) => e.place.name))""" % json.dumps(items))
+        self.assertEqual(got, [["A", "P"]])

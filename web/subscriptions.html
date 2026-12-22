@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>청약 공고</title>
+<link rel="stylesheet" href="vendor/leaflet/leaflet.css">
 <link rel="stylesheet" href="style.css">
 <link rel="stylesheet" href="subscriptions.css">
 </head>
@@ -16,11 +17,26 @@
     <a class="tab" href="subscriptions.html" aria-current="page">청약 공고</a>
   </nav>
 
-  <div id="app" class="s-page"><p class="sub">공고를 불러오는 중…</p></div>
+  <div class="s-layout">
+    <div id="app" class="s-page"><p class="sub">공고를 불러오는 중…</p></div>
+    <aside class="s-map" aria-label="매물 지도">
+      <div class="map-wrap">
+        <div id="map"></div>
+        <div class="map-overlay s-map-head" id="map-head"></div>
+        <div class="s-place" id="place" role="region" aria-label="매물 정보" hidden></div>
+      </div>
+    </aside>
+  </div>
 
-  <footer class="foot s-page">출처: 청약홈·LH·SH 등의 공고문과 언론 기사 · 일정과 금액은 바뀔 수 있으니 신청 전에 공고문을 확인하세요.</footer>
+  <footer class="foot">출처: 청약홈·LH·SH 등의 공고문과 언론 기사 · 일정과 금액은 바뀔 수 있으니 신청 전에 공고문을 확인하세요.</footer>
+  <div id="tip" class="tip" role="status" hidden></div>
 </div>
+<script src="vendor/d3.min.js"></script>
+<script src="vendor/leaflet/leaflet.js"></script>
+<script src="config.js"></script>
+<script src="mapview.js"></script>
 <script src="subscriptions-core.js"></script>
+<script src="subscriptions-map.js"></script>
 <script src="subscriptions.js"></script>
 </body>
 </html>

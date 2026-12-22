@@ -10,7 +10,9 @@
  *   view.polygon(rings, onClick)       → { style({fillColor, fillOpacity, color, weight, opacity}), tooltip(fn | null) }
  *   view.group(visible)                → { clear(), show(bool) }
  *   view.circle(group, lat, lng, {radius, fillColor, fillOpacity, color, weight}, tipFn, onClick)
- *   view.label(group, lat, lng, cls, html, bg)
+ *   view.label(group, lat, lng, cls, html, bg, onClick)  onClick 을 주면 누를 수 있는 라벨
+ *   view.point(lat, lng)               화면(지도 칸) 안의 픽셀 위치 {x, y}
+ *   MapView.create(id, {dark, minZoom})
  *   view.resize()
  */
 (function () {
@@ -48,11 +50,23 @@
 
   const rgba = (c, a) => { const k = d3.color(c); if (!k) return c; k.opacity = a ?? 1; return k.formatRgb(); };
 
-  function kakaoView(el) {
+  // 라벨 속 요소. onClick 이 있으면 누를 수 있게 한다
+  function labelNode(html, bg, onClick) {
+    const d = document.createElement("div");
+    if (bg) d.style.cssText = `background:${bg};color:${d3.lab(bg).l < 58 ? "#ffffff" : "#191919"}`;
+    d.innerHTML = html;
+    if (onClick) {
+      d.style.pointerEvents = "auto";
+      d.addEventListener("click", (ev) => { ev.stopPropagation(); onClick(); });
+    }
+    return d;
+  }
+
+  function kakaoView(el, minZoom) {
     const K = kakao.maps;
     const LL = (lat, lng) => new K.LatLng(lat, lng);
     const map = new K.Map(el, { center: LL(37.5563, 126.9910), level: 8 });
-    map.setMaxLevel(10);
+    map.setMaxLevel(KAKAO_LEVEL(minZoom));
     map.setMinLevel(2);
     map.addControl(new K.ZoomControl(), K.ControlPosition.RIGHT);
     const tip = hoverTip(el);
@@ -110,18 +124,19 @@
         d.addEventListener("click", (ev) => { ev.stopPropagation(); tip.hide(tipFn); onClick(); });
         overlay(group, lat, lng, w, 3, true);
       },
-      label(group, lat, lng, cls, html, bg) {
+      label(group, lat, lng, cls, html, bg, onClick) {
         const w = document.createElement("div");
         w.className = `${cls} kov`;
-        w.innerHTML = bg ? `<div style="background:${bg};color:${d3.lab(bg).l < 58 ? "#ffffff" : "#191919"}">${html}</div>` : `<div>${html}</div>`;
-        overlay(group, lat, lng, w, 5, false);
+        w.appendChild(labelNode(html, bg, onClick));
+        overlay(group, lat, lng, w, 5, !!onClick);
       },
+      point(lat, lng) { const p = map.getProjection().containerPointFromCoords(LL(lat, lng)); return { x: p.x, y: p.y }; },
       resize: () => map.relayout(),
     };
   }
 
-  function leafletView(el, dark) {
-    const map = L.map(el, { preferCanvas: true, minZoom: 10, maxZoom: 18, zoomSnap: 0.5 });
+  function leafletView(el, dark, minZoom) {
+    const map = L.map(el, { preferCanvas: true, minZoom, maxZoom: 18, zoomSnap: 0.5 });
     const tiles = dark ? "dark_all" : "light_all";
     L.tileLayer(`https://{s}.basemaps.cartocdn.com/${tiles}/{z}/{x}/{y}{r}.png`, {
       subdomains: "abcd", maxZoom: 19,
@@ -152,23 +167,26 @@
       circle(group, lat, lng, st, tipFn, onClick) {
         L.circleMarker([lat, lng], st).bindTooltip(tipFn, { sticky: true }).on("click", onClick).addTo(group.layer);
       },
-      label(group, lat, lng, cls, html, bg) {
-        const icon = L.divIcon({ className: cls, html: bg ? `<div style="background:${bg};color:${d3.lab(bg).l < 58 ? "#ffffff" : "#191919"}">${html}</div>` : `<div>${html}</div>`, iconSize: [0, 0] });
+      label(group, lat, lng, cls, html, bg, onClick) {
+        const node = labelNode(html, bg, onClick);
+        if (onClick) L.DomEvent.disableClickPropagation(node);
+        const icon = L.divIcon({ className: cls, html: node, iconSize: [0, 0] });
         L.marker([lat, lng], { icon, interactive: false, pane: "labels" }).addTo(group.layer);
       },
+      point(lat, lng) { const p = map.latLngToContainerPoint([lat, lng]); return { x: p.x, y: p.y }; },
       resize: () => map.invalidateSize(),
     };
   }
 
   window.MapView = {
-    async create(id, { dark }) {
+    async create(id, { dark, minZoom = 10 }) {
       const el = document.getElementById(id);
       const key = window.KAKAO_JS_KEY;
       if (key) {
         try {
           await loadKakao(key);
           el.closest(".map-wrap")?.classList.add("light-map");
-          return kakaoView(el);
+          return kakaoView(el, minZoom);
         } catch (e) {
           console.warn("카카오맵을 불러오지 못해 기본 지도로 표시합니다:", e.message);
         }
@@ -180,7 +198,7 @@
           document.head.appendChild(s);
         });
       }
-      return leafletView(el, dark);
+      return leafletView(el, dark, minZoom);
     },
   };
 })();

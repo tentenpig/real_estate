@@ -55,3 +55,45 @@
 .s-links { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
 .s-foot { display: flex; justify-content: space-between; align-items: center; margin-top: 20px; }
 .s-scroll th { white-space: nowrap; }
+
+/* 매물 지도: 넓은 화면은 목록 오른쪽에 고정, 좁은 화면은 목록 위 */
+.s-layout { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; }
+.s-layout .s-page { width: 100%; }
+.s-map { order: -1; min-width: 0; }
+.s-map .map-wrap { border: 1px solid var(--border); border-radius: 12px; overflow: hidden; }
+.s-map #map { height: 46vh; min-height: 320px; }
+@media (min-width: 980px) {
+  .s-layout { grid-template-columns: minmax(360px, 1fr) minmax(0, 1.35fr); align-items: start; }
+  .s-map { order: 0; position: sticky; top: 12px; }
+  .s-map #map { height: calc(100vh - 100px); }
+}
+.s-map-head { top: 10px; left: 10px; right: 60px; width: fit-content; display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 8px; font-size: 13px; pointer-events: none; }
+.s-map-head span { color: var(--text-secondary); font-size: 12px; }
+.s-map-head a { pointer-events: auto; text-decoration: none; font-size: 12px; padding: 0; }
+.s-map .leaflet-top.leaflet-left { left: auto; right: 0; }
+.s-map .leaflet-control-zoom { margin-right: 10px; }
+
+.sub-label { background: none; border: 0; }
+.sub-label div { transform: translate(-50%, calc(-100% - 10px)); width: max-content; max-width: 188px; padding: 3px 8px; border-radius: 8px; background: #ffffff; color: #191919; border: 1.5px solid var(--series-ref); box-shadow: 0 1px 4px rgba(0,0,0,.25); font-size: 12px; line-height: 1.35; text-align: center; cursor: pointer; white-space: nowrap; }
+.sub-label.s-subscription div { border-color: var(--series-1); }
+.sub-label.s-rental div { border-color: var(--series-2); }
+.sub-label.on div { background: #191919; color: #ffffff; border-color: #191919; }
+.sub-label b { display: block; font-weight: 600; overflow: hidden; text-overflow: ellipsis; }
+.sub-label span { display: block; font-size: 11px; font-variant-numeric: tabular-nums; }
+
+.s-place { position: absolute; z-index: 600; left: 10px; bottom: 28px; width: min(400px, calc(100% - 20px)); max-height: 62%; overflow-y: auto; background: var(--surface-1); color: var(--text-primary); border: 1px solid var(--border); border-radius: 12px; box-shadow: 0 8px 24px rgba(0,0,0,.2); padding: 14px 16px; font-size: 13px; }
+.s-place h2 { font-size: 16px; margin: 0 32px 2px 0; }
+.s-place-x { position: absolute; top: 8px; right: 8px; width: 32px; height: 32px; border: 0; background: none; color: var(--text-secondary); font-size: 14px; cursor: pointer; }
+.s-place-entry { border-top: 1px solid var(--grid); margin-top: 10px; padding-top: 10px; }
+.s-place-entry strong { color: var(--series-1); }
+.s-place-entry table { margin-top: 6px; }
+.s-place-entry .s-links { margin-top: 10px; }
+.s-place-note { margin: 4px 0 0; color: var(--text-secondary); }
+.s-place-naver { display: inline-block; margin-top: 10px; padding: 0; text-decoration: none; }
+.s-approx { color: var(--series-2); }
+
+.s-places { list-style: none; margin: 0; padding: 0; max-height: 340px; overflow-y: auto; }
+.s-places button { display: flex; justify-content: space-between; gap: 12px; width: 100%; padding: 9px 4px; border: 0; border-bottom: 1px solid var(--grid); background: none; color: inherit; font: inherit; font-size: 14px; text-align: left; cursor: pointer; }
+.s-places button:hover:enabled { background: var(--grid); }
+.s-places button:disabled { cursor: default; opacity: .6; }
+.s-places span:last-child { color: var(--text-secondary); font-size: 13px; white-space: nowrap; }
