@@ -7,7 +7,7 @@ import subprocess
 import unittest
 from pathlib import Path
 
-from etl import subs_geo
+from etl import subs_geo, subs_rates
 
 WEB = Path(__file__).resolve().parent.parent / "web"
 KINDS = {"subscription", "rental", "public", "etc"}
@@ -117,6 +117,34 @@ class PlacesTest(unittest.TestCase):
         self.assertEqual((list(geo), missing, calls), (["서울특별시 강서구 마곡서로 1|t"], [], []))
 
 
+class RatesTest(unittest.TestCase):
+    """지난 회차 경쟁률 (subscription_rates.json)."""
+    def test_rates_file(self):
+        for rid, r in json.loads((WEB / "data/subscription_rates.json").read_text("utf-8")).items():
+            self.assertRegex(rid, r"^[a-z0-9-]+-\d+$")
+            self.assertFalse(r.keys() - {"title", "date", "url", "rows"}, rid)
+            self.assertTrue(is_text(r["title"]) and is_date(r["date"]) and is_url(r["url"]) and r["rows"], rid)
+            seen = set()
+            for x in r["rows"]:
+                self.assertFalse(x.keys() - {"name", "places", "type", "area", "count", "applied", "rank", "group"}, x)
+                self.assertTrue(is_text(x["name"]) and is_text(x["type"]) and isinstance(x["area"], int), x)
+                self.assertTrue(isinstance(x["count"], int) and x["count"] > 0 and isinstance(x["applied"], int) and x["applied"] >= 0, x)
+                self.assertNotIn((x["name"], x["type"]), seen)
+                seen.add((x["name"], x["type"]))
+
+    def test_parse(self):
+        head = ["단지명", "신청유형", "구분", "대상", "모집세대수", None, None, "신청자수\n(B)", "경쟁률\n(B/A)", "비고"]
+        rows, total = subs_rates.parse([[head, ["", "", "", "", "9", "-", "9", "1,300", "144.4", ""],
+            ["세곡지구(세곡리엔파크)", "84", "주거약자", "주거약자1,2순위", "1", "-", "1", "1 69", "1 69", "마감"],
+            ["잠실르엘", "45", "우선", "국가유공자 등", "2", "2", "-", "-", "0", "마감"]]])
+        self.assertEqual(total, (9, 1300))
+        self.assertEqual(rows[0], {"name": "세곡지구(세곡리엔파크)", "type": "84㎡ 주거약자", "area": 84, "count": 1, "applied": 169,
+                                   "places": subs_rates.GROUPS["세곡지구"], "group": True, "rank": "1·2순위"})
+        self.assertEqual(rows[1], {"name": "잠실르엘", "type": "45㎡ 우선 국가유공자등", "area": 45, "count": 2, "applied": 0})
+        with self.assertRaises(ValueError):
+            subs_rates.parse([[["잠실르엘", "59", "일반", "일반1순위", "34", "34", "-", "634", "81.6", "마감"]]])
+
+
 @unittest.skipUnless(shutil.which("node"), "node 없음")
 class CoreTest(unittest.TestCase):
     def run_js(self, expr):
@@ -151,6 +179,18 @@ class CoreTest(unittest.TestCase):
         got = self.run_js("""["8억 8,350만", "2억 2,000만 / 월 58.4만~61.1만", "5억 6,578만~5억 7,146만", "단지별 상이 (최고 11억 7,000만)", "공고문 참고"]
             .map((price) => C.priceSpan([{ price }])).concat(C.priceSpan([{ price: "9,179만 / 월 38만" }, {}, { price: "1억 199만" }]), C.priceSpan())""")
         self.assertEqual(got, ["8.8억", "2.2억", "5.7억", "11.7억", None, "9,179만~1억", None])
+
+    def test_rates(self):
+        def row(name, count, applied, area=59, **o):
+            return {"name": name, "type": f"{area}㎡", "area": area, "count": count, "applied": applied, **o}
+        rates = {"s-9": {"rows": [row("가 단지", 1, 1), row("가 단지", 1, 8, 84), row("옛 단지", 2, 3)]},
+                 "s-10": {"rows": [row("가단지(1)", 5, 2), row("가 단지", 4, 50), row("묶음", 3, 6, places=["나", "다"])]},
+                 "s-12": {"rows": [row("가 단지", 1, 9)]}, "t-10": {"rows": [row("가 단지", 1, 7)]}}
+        got = self.run_js("""[["가단지", 59.9], ["가단지", 84.9], ["다", 59], ["옛단지", 59], ["없음", 59]]
+            .map(([name, area]) => C.lastRates({ id: "s-11" }, { name, units: [{ area }] }, %s).map((h) => [h.round.no, h.rows.map(C.rateOf)]))""" % json.dumps(rates))
+        self.assertEqual(got, [[[10, [12.5]]], [[10, [12.5]], [9, [8]]], [[10, [2]]], [[9, [1.5]]], []])
+        self.assertEqual(self.run_js("[0.996, 1, 12.34, 188.5, null].map(C.formatRate)"), ["0.99대 1", "1.0대 1", "12.3대 1", "189대 1", "-"])
+        self.assertEqual(self.run_js("C.sortRates(%s, 'low').map((r) => r.name)" % json.dumps([row("a", 1, 5), row("b", 0, 5), row("c", 1, 2)])), ["c", "a", "b"])
 
     def test_places(self):
         items = [{"id": "a", "title": "A", "address": "서울 강남구 1", "mapQuery": "q", "units": [], "dates": []}, {"id": "b", "title": "B", "dates": []},

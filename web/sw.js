@@ -13,6 +13,7 @@ const SHELL = [
   "vendor/d3.min.js", "vendor/leaflet/leaflet.js", "vendor/leaflet/leaflet.css", "icons/icon-192.png",
   "data/seoul.json", "data/seoul_gu.json", "data/analysis.json", "data/forecast.json",
   "data/subscriptions.json", "data/subscription_places.json", "data/subscription_geo.json",
+  "data/subscription_rates.json",
 ];
 
 self.addEventListener("install", (ev) => {

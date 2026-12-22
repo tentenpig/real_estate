@@ -99,3 +99,14 @@
 .s-places span:last-child { color: var(--text-secondary); font-size: 13px; white-space: nowrap; }
 .s-map .map-wrap.light-map { --grid: #ececea; }
 @media (max-width: 600px) { .s-map #map { height: 46vh; height: 46svh; } }
+.s-rate-h { font-size: 13px; margin: 12px 0 0; }
+.s-rate-h a { font-weight: 400; color: var(--series-1); text-decoration: none; }
+.s-rate-tools { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px; margin: 10px 0; }
+.s-rate-q { flex: 1 1 140px; min-width: 0; font: inherit; font-size: 16px; padding: 6px 10px; border: 1px solid var(--border); border-radius: 8px; background: var(--surface-1); color: var(--text-primary); }
+.s-rates .num, .s-place-entry .num { white-space: nowrap; }
+.s-rounds { flex-wrap: wrap; margin-bottom: 12px; }
+.s-place-entry td small { display: block; color: var(--text-secondary); font-size: 11px; }
+.s-rates { max-height: 70vh; overflow-y: auto; }
+.s-rates td small { display: block; color: var(--text-secondary); font-size: 12px; }
+.s-rates .linkbtn { padding: 0; font: inherit; text-align: left; }
+.s-rates .s-under, .s-rates .s-under small { color: var(--series-2); }

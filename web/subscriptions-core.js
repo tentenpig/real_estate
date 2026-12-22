@@ -100,7 +100,55 @@
     return [...map.values()];
   }
 
-  const api = { placesOf, placeKey, priceSpan, groupPlaces, toDateStr, weekday, formatDay, eventsOf, nextDate, upcoming, scrapped, eventsByDay, dDay, shiftMonth, daysInMonth };
+  // ── 경쟁률 (subscription_rates.json: { 회차 id: { title, date, url, note?, rows } }) ──
+  // 회차 id 는 '<시리즈>-<차수>' (sh-longterm-jeonse-51). 공고 id 와 같은 규칙이라 차수가 작은 같은 시리즈가 이전 회차다.
+  const roundOf = (id) => { const m = /^(.+)-(\d+)$/.exec(id); return m ? { series: m[1], no: +m[2] } : null; };
+
+  /** 이 공고보다 앞선 회차들, 최근 회차 먼저 */
+  function earlierRounds(id, rates) {
+    const me = roundOf(id);
+    if (!me) return [];
+    return Object.entries(rates).map(([key, r]) => ({ id: key, ...r, ...roundOf(key) }))
+      .filter((r) => r.series === me.series && r.no < me.no).sort((a, b) => b.no - a.no);
+  }
+
+  // 공고마다 띄어쓰기·괄호가 달라서 글자만 비교한다. row.places 는 여러 단지를 묶어 모집한 행의 단지 이름들
+  const plainName = (s) => s.replace(/[^\p{L}\p{N}]/gu, "").toLowerCase();
+  const rowFits = (row, place) => (row.places ?? [row.name]).some((n) => plainName(n) === plainName(place.name));
+
+  /**
+   * 매물의 직전 경쟁률: 이 단지가 나온 가장 최근 회차의 행 전부.
+   * 이번에 모집하는 면적이 그 회차에 없었으면 그 면적만 더 앞선 회차에서 찾아 덧붙인다. [{ round, rows }]
+   */
+  function lastRates(item, place, rates) {
+    const areas = new Set((place.units ?? []).map((u) => u.area && Math.floor(u.area)).filter(Boolean));
+    const hits = [];
+    for (const round of earlierRounds(item.id, rates)) {
+      const rows = round.rows.filter((r) => rowFits(r, place) && (!hits.length || areas.has(r.area)));
+      if (rows.length) hits.push({ round, rows });
+      rows.forEach((r) => areas.delete(r.area));
+      if (hits.length && !areas.size) break;
+    }
+    return hits;
+  }
+
+  const rateOf = (row) => (row.count > 0 && row.applied != null ? row.applied / row.count : null);
+  /** 1 미만은 '1.0'으로 올려 보이지 않게 내림 */
+  const formatRate = (v) => (v == null ? "-" : `${v < 1 ? (Math.floor(v * 100) / 100).toFixed(2) : v < 100 ? v.toFixed(1) : Math.round(v)}대 1`);
+
+  /** 모아 보기 정렬. 경쟁률을 알 수 없는 행은 항상 맨 뒤 */
+  function sortRates(rows, by) {
+    const dir = by === "low" ? 1 : -1;
+    return [...rows].sort((a, b) => {
+      const x = rateOf(a), y = rateOf(b);
+      const name = a.name.localeCompare(b.name, "ko") || (a.area ?? 0) - (b.area ?? 0);
+      if (by === "name") return name;
+      if (x == null || y == null) return (x == null) - (y == null) || name;
+      return (x - y) * dir || name;
+    });
+  }
+
+  const api = { roundOf, earlierRounds, rowFits, lastRates, rateOf, formatRate, sortRates, placesOf, placeKey, priceSpan, groupPlaces, toDateStr, weekday, formatDay, eventsOf, nextDate, upcoming, scrapped, eventsByDay, dDay, shiftMonth, daysInMonth };
   if (typeof module !== "undefined") module.exports = api;
   else root.SubCore = api;
 })(this);

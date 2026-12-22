@@ -192,5 +192,7 @@ python -m etl.analysis
 - 매물 지도: 공고에 나온 단지를 카카오맵에 표시합니다. 처음에는 모든 공고의 매물이, 공고를 고르면 그 공고의 매물만 나옵니다.
   단지별 정보는 `web/data/subscription_places.json`, 좌표는 `web/data/subscription_geo.json`(`etl/subs_geo.py`가 카카오 로컬 API로 채움)입니다.
   지번이 아직 없는 새 택지 블록은 동 중심에 '대략 위치'로 표시합니다.
+- 경쟁률: SH 장기전세·미리내집의 지난 회차 최종 접수 결과(`web/data/subscription_rates.json`, `etl/subs_rates.py`가 SH 공지의 PDF에서 만듦)를
+  '경쟁률' 탭에서 회차별로 모아 보고, 매물을 고르면 그 단지의 직전 경쟁률이 나옵니다. 직전 회차에 없던 단지·면적은 더 앞선 회차에서 찾습니다.
 - 형식 검사와 날짜·정렬 로직(`web/subscriptions-core.js`) 검사는 `tests/test_subscriptions.py`에 있습니다(로직 검사에는 node 필요).
 - 스크랩·숨기기는 보는 브라우저에만 저장됩니다(기기 간 공유 안 됨).

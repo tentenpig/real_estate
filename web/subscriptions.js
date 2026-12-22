@@ -1,4 +1,5 @@
 // 청약 공고 페이지. 내용은 data/subscriptions.json, 공고에 나온 단지는 data/subscription_places.json, 상세는 주소의 #<항목 id>.
+// 지난 회차 경쟁률은 data/subscription_rates.json.
 // 스크랩·숨기기는 이 브라우저(localStorage)에만 저장한다.
 (function () {
   const C = window.SubCore, SubMap = window.SubMap;
@@ -15,6 +16,7 @@
   const KEYS = { scraps: "subscriptions.scraps", hidden: "subscriptions.hidden", view: "subscriptions.view" };
   const state = {
     list: [], scraps: store.get(KEYS.scraps, {}), hidden: store.get(KEYS.hidden, {}), view: store.get(KEYS.view, "list"),
+    rates: {}, rateSort: "high", rateRound: null, rateQuery: "",
     showHidden: false, month: today.slice(0, 7), picked: today,
   };
 
@@ -84,6 +86,68 @@
     ];
   }
 
+  const RATE_SORT = { high: "높은 순", low: "낮은 순", name: "단지명" };
+
+  /** 경쟁률 표. find(row) 는 지도에서 보여 줄 매물(없으면 null) */
+  function rateTable(rows, find) {
+    const box = el("div", { class: "s-scroll s-rates" });
+    const seg = el("div", { class: "controls", role: "group", "aria-label": "경쟁률 정렬" });
+    const draw = () => {
+      seg.replaceChildren(...Object.entries(RATE_SORT).map(([k, label]) => el("button", { type: "button", class: "seg",
+        "aria-pressed": String(k === state.rateSort), onclick: () => { state.rateSort = k; draw(); } }, label)));
+      const q = state.rateQuery.replace(/\s/g, "");
+      const shown = C.sortRates(rows, state.rateSort).filter((r) => !q || [r.name, ...(r.places ?? [])].some((s) => s.replace(/\s/g, "").includes(q)));
+      box.replaceChildren(shown.length ? el("table", {},
+        el("thead", {}, el("tr", {}, el("th", {}, "단지"), el("th", { class: "num" }, "모집"), el("th", { class: "num" }, "신청"), el("th", { class: "num" }, "경쟁률"))),
+        el("tbody", {}, shown.map((r) => {
+          const place = find(r), v = C.rateOf(r);
+          return el("tr", {},
+            el("td", {}, place && SubMap.located(place) ? el("button", { type: "button", class: "linkbtn", onclick: () => SubMap.focus(place) }, r.name) : r.name,
+              el("small", {}, [r.type, r.rank && `${r.rank} 접수`].filter(Boolean).join(" · "))),
+            el("td", { class: "num" }, num(r.count)), el("td", { class: "num" }, num(r.applied)),
+            el("td", { class: `num${v !== null && v < 1 ? " s-under" : ""}` }, C.formatRate(v), v !== null && v < 1 && el("small", {}, "미달")));
+        }))) : el("p", { class: "s-empty" }, "해당하는 단지가 없습니다."));
+    };
+    const search = el("input", { type: "search", class: "s-rate-q", placeholder: "단지 이름 검색", "aria-label": "단지 이름 검색", value: state.rateQuery });
+    search.addEventListener("input", () => { state.rateQuery = search.value; draw(); });
+    draw();
+    return [el("div", { class: "s-rate-tools" }, seg, search), box];
+  }
+
+  const roundInfo = (round) => {
+    const rows = round.rows, count = rows.reduce((s, r) => s + r.count, 0), applied = rows.reduce((s, r) => s + r.applied, 0);
+    return el("p", { class: "sub" }, `${num(count)}세대 모집에 ${num(applied)}명 신청 · 평균 ${C.formatRate(C.rateOf({ count, applied }))} · ${round.date} 발표 · `,
+      ext(round.url, "linkbtn", "SH 접수 결과 ↗"));
+  };
+
+  /** 모아 보기: 회차를 골라 전체 단지의 경쟁률을 본다 */
+  function ratesPage(visible) {
+    const rounds = Object.entries(state.rates).map(([id, r]) => ({ id, ...r })).sort((a, b) => b.date.localeCompare(a.date));
+    if (!rounds.length) return [el("p", { class: "s-empty" }, "정리된 경쟁률이 없습니다.")];
+    const round = rounds.find((r) => r.id === state.rateRound) ?? rounds[0];
+    const series = C.roundOf(round.id).series;
+    // 지금 지도에 나온 공고에 같은 단지가 있으면 눌러서 위치를 볼 수 있다
+    const places = C.upcoming(visible, today).filter(({ item }) => C.roundOf(item.id)?.series === series).flatMap(({ item }) => C.placesOf(item));
+    return [
+      el("div", { class: "controls s-rounds", role: "group", "aria-label": "회차 선택" }, rounds.map((r) => el("button", { type: "button", class: "seg",
+        "aria-pressed": String(r === round), onclick: () => { state.rateRound = r.id; render(); } }, r.title))),
+      el("section", {}, roundInfo(round), rateTable(round.rows, (row) => places.find((p) => C.rowFits(row, p)))),
+    ];
+  }
+
+  /** 공고 상세: 이 공고에 나온 단지들의 직전 경쟁률 */
+  function rateSection(item) {
+    const round = C.earlierRounds(item.id, state.rates)[0];
+    if (!round) return null;
+    const places = C.placesOf(item);
+    const find = (row) => places.find((p) => C.rowFits(row, p));
+    const rows = round.rows.filter(find);
+    return el("section", {}, el("h3", {}, "직전 회차 경쟁률"),
+      el("p", { class: "sub" }, `${round.title} 접수 결과 중 이번 공고에도 나온 단지입니다. 이름을 누르면 지도에서 볼 수 있습니다. `,
+        el("button", { type: "button", class: "linkbtn", onclick: () => { state.view = "rates"; state.rateRound = round.id; store.set(KEYS.view, "rates"); location.hash = ""; } }, "전체 단지 보기")),
+      rateTable(rows, find));
+  }
+
   function listPage() {
     const { list, scraps, hidden } = state;
     const visible = list.filter((x) => !(x.id in hidden));
@@ -99,7 +163,7 @@
       ];
     }
     const nScrap = list.filter((x) => x.id in scraps).length;
-    const tabs = { list: "목록", calendar: "달력", scrap: `스크랩 ${nScrap}` };
+    const tabs = { list: "목록", calendar: "달력", scrap: `스크랩 ${nScrap}`, rates: "경쟁률" };
     const view = state.view in tabs ? state.view : "list";
     return [
       el("header", { class: "top" }, el("h1", {}, "청약 공고"),
@@ -107,9 +171,10 @@
           el("button", { type: "button", class: "seg", "aria-pressed": String(k === view),
             onclick: () => { state.view = k; store.set(KEYS.view, k); render(); } }, label)))),
       view === "calendar" ? calendar(visible)
+        : view === "rates" ? ratesPage(visible)
         : view === "scrap" ? cards(C.scrapped(list, today, scraps), "스크랩한 공고가 없습니다.")
         : cards(C.upcoming(visible, today), "다가오는 일정이 없습니다."),
-      view !== "scrap" && hiddenItems.length > 0 && el("button", { type: "button", class: "linkbtn s-more",
+      view !== "scrap" && view !== "rates" && hiddenItems.length > 0 && el("button", { type: "button", class: "linkbtn s-more",
         onclick: () => { state.showHidden = true; render(); scrollTo(0, 0); } }, `숨긴 공고 ${hiddenItems.length}개 보기`),
     ].flat();
   }
@@ -158,6 +223,7 @@
           el("button", { type: "button", disabled: !SubMap.located(p), title: SubMap.located(p) ? null : "위치 미확인", onclick: () => SubMap.focus(p) },
             el("span", {}, p.name),
             el("span", {}, [C.priceSpan(p.units), p.units?.some((u) => u.count) && `${num(p.units.reduce((s, u) => s + (u.count ?? 0), 0))}세대`].filter(Boolean).join(" · "))))))),
+      rateSection(item),
       item.facts?.length > 0 && el("section", {}, el("h3", {}, "요약"), el("dl", { class: "s-facts" }, item.facts.map((f) => fact(f.label, f.value)))),
       item.memo && el("section", {}, el("h3", {}, "메모"), el("p", { class: "s-text" }, item.memo)),
       el("div", { class: "s-links" },
@@ -207,8 +273,13 @@
   });
 
   const load = (name) => fetch(`data/${name}.json`, { cache: "no-cache" }).then((r) => { if (!r.ok) throw new Error(r.status); return r.json(); });
-  Promise.all([load("subscriptions"), load("subscription_places").catch(() => ({}))])
-    .then(([list, places]) => list.map((x) => (places[x.id] ? { ...x, places: places[x.id] } : x)))
+  Promise.all([load("subscriptions"), load("subscription_places").catch(() => ({})),
+    load("subscription_rates").catch(() => ({}))])
+    .then(([list, places, rates]) => {
+      state.rates = rates;
+      SubMap.setRates(rates);
+      return list.map((x) => (places[x.id] ? { ...x, places: places[x.id] } : x));
+    })
     .then(async (list) => { state.list = list; render(); await SubMap.ready; if (currentId()) render(); })
     .catch(() => root.replaceChildren(el("p", { class: "s-empty" }, "공고를 불러오지 못했습니다. 새로고침해 주세요.")));
 })();

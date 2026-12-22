@@ -15,7 +15,7 @@
   const naver = (q) => `https://map.naver.com/p/search/${encodeURIComponent(q)}`;
 
   let view = null, geo = {}, dots, labels;
-  let groups = [], picked = null, shown = { items: [], solo: false }, fitted = null;
+  let groups = [], rates = {}, picked = null, shown = { items: [], solo: false }, fitted = null;
 
   const total = (units) => (units ?? []).reduce((s, u) => s + (u.count ?? 0), 0);
   const priceOf = (g) => C.priceSpan(g.entries.flatMap((e) => e.place.units ?? []));
@@ -73,6 +73,25 @@
       units.map((u) => `<tr><td>${esc(u.type)}</td>${cols.map((c) => `<td class="num">${c.f(u)}</td>`).join("")}</tr>`).join("") + "</tbody></table>";
   }
 
+  function rateBlock(item, place) {
+    const rounds = C.earlierRounds(item.id, rates);
+    if (!rounds.length) return "";
+    const hits = C.lastRates(item, place, rates);
+    if (!hits.length) {
+      const nos = rounds.map((r) => r.no);
+      return `<p class="s-place-note">지난 ${nos.length > 1 ? `${Math.min(...nos)}~${nos[0]}` : nos[0]}차 접수 결과에 없는 단지라 경쟁률이 없습니다.</p>`;
+    }
+    return hits.map(({ round, rows }) => {
+      const group = [...new Set(rows.filter((r) => r.group).map((r) => r.name))];
+      return `<h3 class="s-rate-h">${round === hits[0].round ? (round.no === rounds[0].no ? "직전 회차" : "최근 모집") : "더 앞선 회차"} 경쟁률 ` +
+        `<a href="${esc(round.url)}" target="_blank" rel="noopener noreferrer">${round.no}차 · ${round.date.slice(0, 7).replace("-", ".")} ↗</a></h3>` +
+        `<div class="s-scroll"><table><thead><tr><th>주택형</th><th class="num">모집</th><th class="num">신청</th><th class="num">경쟁률</th></tr></thead><tbody>` +
+        [...rows].sort((a, b) => a.area - b.area).map((r) => `<tr><td>${esc(r.type)}${r.rank ? `<small>${esc(r.rank)} 접수</small>` : ""}</td><td class="num">${num(r.count)}</td><td class="num">${num(r.applied)}</td>` +
+          `<td class="num"><strong>${C.formatRate(C.rateOf(r))}</strong></td></tr>`).join("") + "</tbody></table></div>" +
+        (group.length ? `<p class="s-place-note">${esc(group.join(", "))} 단지들을 묶어 접수한 결과입니다.</p>` : "");
+    }).join("");
+  }
+
   function renderPanel() {
     panel.hidden = !picked;
     if (!picked) return;
@@ -87,7 +106,7 @@
         const solo = shown.solo && shown.items[0]?.id === item.id;
         return `<div class="s-place-entry"><div class="s-card-head"><span><span class="s-kind s-${item.kind}">${KIND[item.kind]}</span>${esc(item.title)}</span></div>` +
           `<p class="sub">${when}${n ? ` · ${num(n)}세대` : ""}</p>${place.note ? `<p class="s-place-note">${esc(place.note)}</p>` : ""}` +
-          `<div class="s-scroll">${unitTable(place.units)}</div>` +
+          `<div class="s-scroll">${unitTable(place.units)}</div>${rateBlock(item, place)}` +
           `<div class="s-links">${solo ? "" : `<a class="s-btn" href="#${item.id}">이 공고 보기</a>`}` +
           (item.noticeUrl ? `<a class="s-btn" href="${esc(item.noticeUrl)}" target="_blank" rel="noopener noreferrer">공고문 ↗</a>` : "") + "</div></div>";
       }).join("") +
@@ -132,6 +151,7 @@
       view.flyTo(g.lat, g.lng, Math.max(view.zoom(), 15));
       if (matchMedia("(max-width: 979px)").matches) aside.scrollIntoView({ behavior: "smooth", block: "start" });
     },
+    setRates(r) { rates = r; },
     located: (place) => geo[C.placeKey(place)]?.lat != null,
     ready: (async () => {
       try {

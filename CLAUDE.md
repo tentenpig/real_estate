@@ -18,6 +18,9 @@ BudgetBook 앱의 부동산 정보 기능을 옮겨 온 것(2026-12-22). 스크�
 - 좌표는 `web/data/subscription_geo.json`. 손으로 쓰지 않는다. 푸시하면 배포 작업이 새 매물만 `etl/subs_geo.py`로 채우고, 주간 갱신 때 커밋된다.
 - SH 장기전세 공고문 PDF: '공급현황' 표에 단지별 면적·세대수·전세금, 뒤쪽 '소재지' 표에 주소가 있다(pdfplumber로 표 추출 가능).
   표의 '계'와 뽑은 세대수 합이 맞는지 확인한다.
+- 지난 회차 경쟁률은 `web/data/subscription_rates.json`(회차 id = 공고 id 규칙 `<시리즈>-<차수>`). 손으로 쓰지 않고 `etl/subs_rates.py`로
+  SH '최종 청약접수 결과' PDF에서 만든다(사용법은 파일 머리말, pdfplumber 필요). 새 차수의 접수 결과가 나오면 추가한다. 순위별 중간 결과가 아닌 '최종'만 쓴다.
+  지구로 묶어 접수한 행과 이름이 다른 단지는 스크립트의 GROUPS·ALIAS로 단지에 연결한다. 이름이 비슷해도 주소가 다르면 연결하지 않는다.
 - 네이버 지도는 검색 링크로만 쓴다. 단지명(mapQuery ?? title) 검색이 기본이고, 단지명이 안 잡히면 mapQuery에 등록된 이름을 넣는다.
 
 ### 공고문 찾기
@@ -26,6 +29,7 @@ BudgetBook 앱의 부동산 정보 기능을 옮겨 온 것(2026-12-22). 스크�
 - 청약홈: 아파트 분양정보 목록(`/ai/aia/selectAPTLttotPblancListView.do`, 쿠키·브라우저 UA 필요)의 `data-hmno`로 상세
   `selectAPTLttotPblancDetail.do?houseManageNo=N&pblancNo=N` → 일정·주택형·공급금액(최고가)·'모집공고문 보기' PDF(static.applyhome.co.kr) 링크.
 - SH: 주택임대 공고 목록(`brd/m_247/list.do?multi_itm_seq=2&srchWord=...`)의 getDetailView('seq') → `view.do?multi_itm_seq=2&seq=N`
-  (첨부 PDF는 JS 다운로드라 공지 페이지를 noticeUrl로).
+  (공지 페이지를 noticeUrl로). 목록 검색은 srchTp=0을 함께 POST해야 된다.
+  첨부 PDF: `/app/com/file/innoFD.do?brdId=GS0401&seq=N&fileTp=A&fileSeq=1`(Referer 필요).
 - 롯데 민간임대(엘리스): 모집공고 목록은 POST `/post/data/recruit/list`(i_iNowPageNo·i_iPageSize·searchKeyword, 쿠키 필요)
   → `nt_idx`로 `/post/recruit/detail?i_sNtCode=BHCT&nt_idx=...`. 본문은 이미지(`/getFile/...`).
