@@ -124,6 +124,13 @@ python -m http.server 8000 -d web
 처음 한 번 저장소 Settings → Pages → Build and deployment → Source를 **GitHub Actions**로 바꿔야 합니다.
 (비공개 저장소의 Pages는 GitHub 유료 플랜에서만 됩니다.)
 
+### 휴대폰 앱처럼 쓰기 (PWA)
+
+페이지를 홈 화면에 추가하면 주소창 없이 앱처럼 열립니다. `web/manifest.webmanifest`(이름·아이콘), `web/sw.js`(오프라인 저장), `web/pwa.js`(등록·오프라인 안내)로 되어 있습니다.
+
+- 항상 네트워크를 먼저 쓰므로 배포한 내용이 바로 보이고, 연결이 없을 때만 마지막으로 받은 내용을 보여 줍니다. 배경 지도는 오프라인에서 나오지 않습니다.
+- 페이지에 스크립트나 스타일 파일을 추가하면 `sw.js`의 `SHELL` 목록에도 넣습니다(`tests/test_pwa.py`가 확인).
+
 ### 카카오맵
 
 `web/config.js`에 카카오 **JavaScript 키**가 있으면 카카오맵을, 없거나 불러오지 못하면 Leaflet + CARTO 지도를 씁니다(`web/mapview.js`).

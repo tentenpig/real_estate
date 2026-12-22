@@ -55,7 +55,7 @@ main { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(320px, 1fr)
 section { background: var(--surface-1); border: 1px solid var(--border); border-radius: 12px; padding: 16px; }
 .map-panel { padding: 0; overflow: hidden; }
 .table-panel { grid-column: 1 / -1; }
-@media (max-width: 900px) { main { grid-template-columns: 1fr; } }
+@media (max-width: 900px) { main { grid-template-columns: minmax(0, 1fr); } }
 
 .map-wrap { position: relative; }
 #map { height: 640px; background: var(--grid); }
@@ -169,3 +169,28 @@ td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
 .tab:hover { color: var(--text-primary); }
 .tab[aria-current="page"] { color: var(--text-primary); font-weight: 600; border-bottom-color: var(--text-primary); }
 @media (max-width: 480px) { .tab { padding-left: 9px; padding-right: 9px; } }
+
+.offline { margin: -6px 0 12px; padding: 8px 12px; border: 1px solid var(--border); border-radius: 8px; background: var(--surface-1); font-size: 13px; color: var(--text-secondary); }
+.offline[hidden] { display: none; }
+
+/* 휴대폰 (홈 화면 앱 포함): 상태 표시줄·홈 막대 자리를 비우고, 탭은 위에 붙여 둔다 */
+@media (max-width: 600px) {
+  .viz-root { padding: env(safe-area-inset-top) max(14px, env(safe-area-inset-right)) calc(12px + env(safe-area-inset-bottom)) max(14px, env(safe-area-inset-left)); }
+  .tabs { position: sticky; top: 0; z-index: 1500; margin: 0 -14px 14px; padding: 6px 14px 0; background: var(--surface-0); }
+  html { scroll-padding-top: 56px; }  /* 위에 붙은 탭에 가리지 않게 */
+  #map { height: 62vh; height: 62svh; }
+  .top-right, .search { width: 100%; }
+  .search input { width: 100%; font-size: 16px; }  /* 16px 보다 작으면 iOS 가 입력할 때 화면을 확대한다 */
+  .top-right .controls { width: 100%; }
+  .top-right .seg { flex: 1; }
+  .filters { gap: 8px; }
+  .year-head { padding: 6px 10px; }
+  .year { font-size: 22px; }
+  .legend .bar { width: 110px; }
+  section { padding: 14px; }
+}
+/* 홈 화면 앱에서는 상태 표시줄 뒤로 내용이 비치지 않게 한다 */
+@media (display-mode: standalone) and (max-width: 600px) {
+  .viz-root::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-area-inset-top); background: var(--surface-0); z-index: 1600; }
+  .tabs { top: env(safe-area-inset-top); }
+}

@@ -1,0 +1,22 @@
+{
+  "id": "./",
+  "name": "서울 아파트 시세 지도",
+  "short_name": "아파트 지도",
+  "description": "서울 아파트 실거래가 지도, 정책 이슈 분석, 청약 공고",
+  "lang": "ko",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#f6f6f4",
+  "theme_color": "#f6f6f4",
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "shortcuts": [
+    { "name": "시세 지도", "url": "./index.html" },
+    { "name": "이슈 분석", "url": "./analysis.html" },
+    { "name": "청약 공고", "url": "./subscriptions.html" }
+  ]
+}

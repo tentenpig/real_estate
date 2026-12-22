@@ -98,3 +98,4 @@
 .s-places button:disabled { cursor: default; opacity: .6; }
 .s-places span:last-child { color: var(--text-secondary); font-size: 13px; white-space: nowrap; }
 .s-map .map-wrap.light-map { --grid: #ececea; }
+@media (max-width: 600px) { .s-map #map { height: 46vh; height: 46svh; } }

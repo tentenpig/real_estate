@@ -1,4 +1,4 @@
-.an-main { grid-template-columns: 1fr; }
+.an-main { grid-template-columns: minmax(0, 1fr); }
 .span { grid-column: 1 / -1; }
 .navlink { color: var(--series-1); text-decoration: none; font-size: 13px; padding: 8px 0; }
 h3.first { margin-top: 0; }
@@ -35,7 +35,7 @@ h3.first { margin-top: 0; }
 .tile .s { font-size: 11px; color: var(--text-secondary); margin-top: 2px; }
 .ev-charts { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; }
 @media (max-width: 900px) { .ev-charts, .tiles.four { grid-template-columns: 1fr 1fr; } }
-@media (max-width: 600px) { .ev-charts { grid-template-columns: 1fr; } }
+@media (max-width: 600px) { .ev-charts { grid-template-columns: minmax(0, 1fr); } }
 
 .table-scroll { overflow-x: auto; margin-top: 8px; }
 #summary tbody tr { cursor: pointer; }
@@ -50,7 +50,7 @@ h3.first { margin-top: 0; }
 .caveat { margin-top: 12px; padding: 10px 12px; border: 1px solid var(--border); border-left: 3px solid var(--series-2); border-radius: 8px; font-size: 12px; line-height: 1.6; color: var(--text-secondary); max-width: 880px; }
 .caveat b { color: var(--text-primary); }
 .fc-two { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: 24px; align-items: start; }
-@media (max-width: 900px) { .fc-two { grid-template-columns: 1fr; } }
+@media (max-width: 900px) { .fc-two { grid-template-columns: minmax(0, 1fr); } }
 #fc-scatter { height: 360px; margin-top: 8px; }
 .fc-chart svg { height: 240px; }
 .an .diag { stroke: var(--text-secondary); stroke-dasharray: 3 3; opacity: .6; }

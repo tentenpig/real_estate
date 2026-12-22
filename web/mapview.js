@@ -42,6 +42,10 @@
     };
     container.addEventListener("mousemove", (ev) => { x = ev.clientX; y = ev.clientY; if (cur) place(); });
     container.addEventListener("mouseleave", () => { cur = null; tip.hidden = true; });
+    // 손가락으로 볼 때는 '벗어남'이 없으므로 다시 만지거나 스크롤하면 닫는다
+    const close = () => { cur = null; tip.hidden = true; };
+    addEventListener("touchstart", close, { passive: true });
+    addEventListener("scroll", close, { passive: true });
     return {
       show(fn) { cur = fn; tip.innerHTML = fn(); tip.hidden = false; place(); },
       hide(fn) { if (!fn || cur === fn) { cur = null; tip.hidden = true; } },
