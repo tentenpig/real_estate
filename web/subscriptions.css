@@ -97,3 +97,4 @@
 .s-places button:hover:enabled { background: var(--grid); }
 .s-places button:disabled { cursor: default; opacity: .6; }
 .s-places span:last-child { color: var(--text-secondary); font-size: 13px; white-space: nowrap; }
+.s-map .map-wrap.light-map { --grid: #ececea; }
