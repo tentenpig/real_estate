@@ -17,14 +17,12 @@
   let view = null, geo = {}, dots, labels;
   let groups = [], rates = {}, picked = null, shown = { items: [], solo: false }, fitted = null;
 
-  const total = (units) => (units ?? []).reduce((s, u) => s + (u.count ?? 0), 0);
   const priceOf = (g) => C.priceSpan(g.entries.flatMap((e) => e.place.units ?? []));
   const nameOf = (g) => g.entries[0].place.name;
 
   function tipHtml(g) {
     return `<b>${esc(nameOf(g))}</b>` + g.entries.map(({ item, place }) => {
-      const n = total(place.units);
-      return `${KIND[item.kind]} · ${esc(item.title)}<br>` + [C.priceSpan(place.units), n && `${num(n)}세대`].filter(Boolean).join(" · ");
+      return `${KIND[item.kind]} · ${esc(item.title)}<br>` + [C.priceSpan(place.units), C.countText(place.units)].filter(Boolean).join(" · ");
     }).join("<br>") + (g.approx ? "<br>(대략 위치)" : "");
   }
 
@@ -64,11 +62,15 @@
     drawLabels();
   }
 
+  // 세대수는 항상 적는다. 단지별 수가 공고문에 없으면 묶음 합계임을 밝힌다
+  const countCell = (u) => (u.count !== undefined ? num(u.count)
+    : u.shared ? `${num(u.shared.count)}<small>${esc(u.shared.with.replace(/^\S+ (?=\d+개 단지$)/, ""))} 합계</small>` : "미정");
+
   function unitTable(units) {
     if (!units?.length) return "";
     const has = (k) => units.some((u) => u[k] !== undefined);
     const col = (k, h, f) => has(k) ? { h, f: (u) => (u[k] !== undefined ? f(u[k]) : "-") } : null;
-    const cols = [col("area", "전용", (v) => `${v}㎡`), col("count", "세대", num), col("price", "가격", esc)].filter(Boolean);
+    const cols = [col("area", "전용", (v) => `${v}㎡`), { h: "모집 세대", f: countCell }, col("price", "가격", esc)].filter(Boolean);
     return `<table><thead><tr><th>주택형</th>${cols.map((c) => `<th class="num">${c.h}</th>`).join("")}</tr></thead><tbody>` +
       units.map((u) => `<tr><td>${esc(u.type)}</td>${cols.map((c) => `<td class="num">${c.f(u)}</td>`).join("")}</tr>`).join("") + "</tbody></table>";
   }
@@ -100,12 +102,12 @@
       `<p class="sub">${esc(g.entries.map((e) => e.place.address).find(Boolean) ?? g.entries[0].item.region ?? "")}` +
       (g.approx ? ` <span class="s-approx">대략 위치 · 정확한 지번 미정</span>` : "") + "</p>" +
       g.entries.map(({ item, place }) => {
-        const next = C.nextDate(item, today), n = total(place.units);
+        const next = C.nextDate(item, today);
         const when = next ? `${esc(next.label)} ${C.formatDay(next.date)} · <strong>${C.dDay(next.date, today)}</strong>`
           : C.eventsOf(item).length ? "일정 지남" : "일정 미정";
         const solo = shown.solo && shown.items[0]?.id === item.id;
         return `<div class="s-place-entry"><div class="s-card-head"><span><span class="s-kind s-${item.kind}">${KIND[item.kind]}</span>${esc(item.title)}</span></div>` +
-          `<p class="sub">${when}${n ? ` · ${num(n)}세대` : ""}</p>${place.note ? `<p class="s-place-note">${esc(place.note)}</p>` : ""}` +
+          `<p class="sub">${when} · ${esc(C.countText(place.units))}</p>${place.note ? `<p class="s-place-note">${esc(place.note)}</p>` : ""}` +
           `<div class="s-scroll">${unitTable(place.units)}</div>${rateBlock(item, place)}` +
           `<div class="s-links">${solo ? "" : `<a class="s-btn" href="#${item.id}">이 공고 보기</a>`}` +
           (item.noticeUrl ? `<a class="s-btn" href="${esc(item.noticeUrl)}" target="_blank" rel="noopener noreferrer">공고문 ↗</a>` : "") + "</div></div>";

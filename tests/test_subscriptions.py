@@ -89,6 +89,10 @@ class PlacesTest(unittest.TestCase):
                 self.assertTrue(is_text(p["name"]) and subs_geo.district(p["address"]), p)
                 self.assertTrue(rows(p, "units", lambda r: is_text(r.get("type")) and isinstance(r.get("count", 0), int)
                                      and is_num(r.get("area", 0)) and isinstance(r.get("price", ""), str)), p)
+                for u in p.get("units", []):  # 세대수는 count 나 묶음 합계(shared) 중 하나로 반드시 있어야 한다
+                    self.assertNotEqual("count" in u, "shared" in u, (sid, p["name"], u))
+                    if "shared" in u:
+                        self.assertTrue(isinstance(u["shared"]["count"], int) and is_text(u["shared"]["with"]), u)
 
     def test_geo_file(self):
         for k, g in json.loads((WEB / "data/subscription_geo.json").read_text("utf-8")).items():
@@ -179,6 +183,13 @@ class CoreTest(unittest.TestCase):
         got = self.run_js("""["8억 8,350만", "2억 2,000만 / 월 58.4만~61.1만", "5억 6,578만~5억 7,146만", "단지별 상이 (최고 11억 7,000만)", "공고문 참고"]
             .map((price) => C.priceSpan([{ price }])).concat(C.priceSpan([{ price: "9,179만 / 월 38만" }, {}, { price: "1억 199만" }]), C.priceSpan())""")
         self.assertEqual(got, ["8.8억", "2.2억", "5.7억", "11.7억", None, "9,179만~1억", None])
+
+    def test_count_text(self):
+        zone = [{"shared": {"count": c, "with": "세곡지구 4개 단지"}} for c in (13, 4)]
+        youth = [{"shared": {"count": 70, "with": "16A 대학생·청년", "units": True}}] * 2
+        got = self.run_js("[[%s], [%s, true], [%s], [[{ count: 1 }]], [[{}]], []].map((a) => C.countText(...a))"
+                          % tuple(json.dumps(x) for x in ([{"count": 4}, *zone], [{"count": 4}, *zone], [*youth, {"count": 35}])))
+        self.assertEqual(got, ["4세대 · 세곡지구 4개 단지 합계 17세대", "4세대 · 묶음 합계 17세대", "105세대", "1세대", "세대수 미정", "세대수 미정"])
 
     def test_rates(self):
         def row(name, count, applied, area=59, **o):

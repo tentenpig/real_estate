@@ -85,6 +85,25 @@
     return lo === hi ? lo : `${lo}~${hi}`;
   }
 
+  /**
+   * 매물의 모집 세대수. 공고가 여러 단지를 묶어 합계만 밝힌 주택형은 count 대신 shared: { count, with } 를 갖는다.
+   * shared.units 는 같은 단지의 주택형끼리 묶은 것이라 한 번만 세어 단지 세대수에 더한다. brief 면 묶음 이름을 뺀다
+   */
+  function countText(units, brief) {
+    let own = 0;
+    const seen = new Set(), groups = new Map();
+    for (const { count, shared } of units ?? []) {
+      if (count !== undefined) own += count;
+      else if (shared?.units) { if (!seen.has(shared.with)) own += shared.count; seen.add(shared.with); }
+      else if (shared) groups.set(shared.with, (groups.get(shared.with) ?? 0) + shared.count);
+    }
+    const n = (v) => `${v.toLocaleString("ko-KR")}세대`;
+    const parts = own ? [n(own)] : [];
+    if (groups.size && brief) parts.push(`묶음 합계 ${n([...groups.values()].reduce((a, b) => a + b))}`);
+    else for (const [name, v] of groups) parts.push(`${name} 합계 ${n(v)}`);
+    return parts.join(" · ") || "세대수 미정";
+  }
+
   /** 공고들의 매물을 위치별로 묶는다. 같은 단지가 여러 공고에 나오면 한 묶음이 된다 */
   function groupPlaces(items, geo) {
     const map = new Map();
@@ -148,7 +167,7 @@
     });
   }
 
-  const api = { roundOf, earlierRounds, rowFits, lastRates, rateOf, formatRate, sortRates, placesOf, placeKey, priceSpan, groupPlaces, toDateStr, weekday, formatDay, eventsOf, nextDate, upcoming, scrapped, eventsByDay, dDay, shiftMonth, daysInMonth };
+  const api = { countText, roundOf, earlierRounds, rowFits, lastRates, rateOf, formatRate, sortRates, placesOf, placeKey, priceSpan, groupPlaces, toDateStr, weekday, formatDay, eventsOf, nextDate, upcoming, scrapped, eventsByDay, dDay, shiftMonth, daysInMonth };
   if (typeof module !== "undefined") module.exports = api;
   else root.SubCore = api;
 })(this);
