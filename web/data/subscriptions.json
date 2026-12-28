@@ -753,77 +753,196 @@
     "kind": "subscription",
     "title": "디에이치 반포124",
     "region": "서울 서초구 반포동",
-    "address": "서울특별시 서초구 반포동",
+    "address": "서울특별시 서초구 반포동 810",
     "mapQuery": "반포주공1단지",
-    "summary": "반포주공1단지 1·2·4주구 재건축, 일반분양 1,801가구 · 분양가 3.3㎡당 9,768만 원 확정 · 12/17 예정이던 모집공고가 다시 연기(일정 미정)",
-    "priceRange": "3.3㎡당 9,768만 원 (84㎡ 약 33억 2,000만~33억 4,000만, 59㎡ 20억대 초중반 — 기사 추정)",
-    "dates": [],
+    "summary": "반포주공1단지 1·2·4주구 재건축, 일반분양 1,801세대(일반 871 · 특별 930), 전용 59~130㎡ · 1/4 특별공급, 1/5~6 1순위 · 분양가상한제",
+    "noticeDate": "2026-12-24",
+    "noticeUrl": "https://static.applyhome.co.kr/ai/aia/getAtchmnfl.do?houseManageNo=2026000608&pblancNo=2026000608&atchmnflSeqNo=2057047&atchmnflSn=10",
+    "priceRange": "24억 4,760만 ~ 48억 780만 (주택형별 최고가)",
+    "dates": [
+      {
+        "label": "특별공급",
+        "date": "2027-01-04"
+      },
+      {
+        "label": "1순위 해당지역",
+        "date": "2027-01-05"
+      },
+      {
+        "label": "1순위 기타지역",
+        "date": "2027-01-06"
+      },
+      {
+        "label": "2순위",
+        "date": "2027-01-07"
+      },
+      {
+        "label": "당첨자 발표",
+        "date": "2027-01-13"
+      },
+      {
+        "label": "서류 접수 시작",
+        "date": "2027-01-15"
+      },
+      {
+        "label": "서류 접수 마감",
+        "date": "2027-01-28"
+      },
+      {
+        "label": "계약 시작",
+        "date": "2027-01-30"
+      },
+      {
+        "label": "계약 마감",
+        "date": "2027-02-13"
+      }
+    ],
     "units": [
       {
-        "type": "59㎡",
-        "area": 59,
-        "count": 279
+        "type": "59A",
+        "area": 59.98,
+        "count": 125,
+        "price": "24억 4,760만"
       },
       {
-        "type": "84㎡",
-        "area": 84,
-        "count": 1358
+        "type": "59B",
+        "area": 59.99,
+        "count": 154,
+        "price": "24억 5,780만"
       },
       {
-        "type": "그 외 주택형",
-        "count": 164
+        "type": "80A",
+        "area": 80.72,
+        "count": 5,
+        "price": "32억 1,360만"
+      },
+      {
+        "type": "80B",
+        "area": 80.62,
+        "count": 18,
+        "price": "31억 9,330만"
+      },
+      {
+        "type": "84A",
+        "area": 84.98,
+        "count": 512,
+        "price": "34억 6,790만"
+      },
+      {
+        "type": "84B",
+        "area": 84.99,
+        "count": 821,
+        "price": "34억 7,710만"
+      },
+      {
+        "type": "84C",
+        "area": 84.96,
+        "count": 25,
+        "price": "34억 5,020만"
+      },
+      {
+        "type": "99A",
+        "area": 99.98,
+        "count": 81,
+        "price": "40억 900만"
+      },
+      {
+        "type": "114A",
+        "area": 114.92,
+        "count": 8,
+        "price": "42억 9,870만"
+      },
+      {
+        "type": "114B",
+        "area": 114.97,
+        "count": 31,
+        "price": "45억 3,460만"
+      },
+      {
+        "type": "114C",
+        "area": 114.98,
+        "count": 4,
+        "price": "42억 3,110만"
+      },
+      {
+        "type": "130A",
+        "area": 130.96,
+        "count": 12,
+        "price": "48억 780만"
+      },
+      {
+        "type": "130C",
+        "area": 130.89,
+        "count": 5,
+        "price": "47억 2,820만"
       }
     ],
     "facts": [
       {
-        "label": "시공",
-        "value": "현대건설"
+        "label": "시행 / 시공",
+        "value": "반포주공1단지주택재건축정비사업조합 / 현대건설(주)"
       },
       {
         "label": "규모",
-        "value": "최고 35층, 50개 동, 총 5,007가구"
+        "value": "최고 35층, 50개 동, 총 5,007가구 (기사 기준)"
       },
       {
-        "label": "일반분양",
-        "value": "1,801가구 (특별공급 930 · 일반공급 871, 기사 기준)"
+        "label": "특별공급 구성",
+        "value": "신혼부부 249 · 다자녀 180 · 신생아 166 · 기관추천 165 · 생애최초 116 · 노부모부양 54"
       },
       {
-        "label": "분양가 심의",
-        "value": "11/18 보류 → 12/4 재심의에서 3.3㎡당 9,768만 원 확정"
+        "label": "이번 공급",
+        "value": "1,801세대 (일반 871 · 특별 930)"
       },
       {
-        "label": "참고 시세",
-        "value": "인근 래미안 트리니원 3.3㎡당 8,484만 원(이번 분양가가 약 15% 높음)"
+        "label": "입주 예정",
+        "value": "2027년 12월"
       },
       {
-        "label": "규제·자금",
-        "value": "투기과열지구·분양가상한제, 중도금 대출·전매제한·거주의무는 공고문 확인 필요"
+        "label": "거주 요건",
+        "value": "서울 2년 이상 계속 거주자(해당지역) 우선, 그 외 서울·경기·인천 거주자는 기타지역. 1순위 청약통장 24개월 이상 + 지역별·면적별 예치금"
+      },
+      {
+        "label": "규제",
+        "value": "투기과열지구·청약과열지역, 분양가상한제. 재당첨제한 10년, 전매제한 3년, 거주의무 3년"
+      },
+      {
+        "label": "갤러리 관람",
+        "value": "홈페이지 사전 예약제. 59A·84A·114B 타입 설치"
+      },
+      {
+        "label": "청약금",
+        "value": "청약통장으로 청약(청약금 없음)"
+      },
+      {
+        "label": "문의",
+        "value": "02-6677-6080"
+      },
+      {
+        "label": "주택관리번호",
+        "value": "2026000608"
       }
     ],
     "links": [
       {
-        "label": "기사(아이뉴스24, 공고 연기)",
-        "url": "https://www.inews24.com/view/2038952"
+        "label": "청약홈 공고 상세",
+        "url": "https://www.applyhome.co.kr/ai/aia/selectAPTLttotPblancDetail.do?houseManageNo=2026000608&pblancNo=2026000608"
+      },
+      {
+        "label": "모집공고문 PDF",
+        "url": "https://static.applyhome.co.kr/ai/aia/getAtchmnfl.do?houseManageNo=2026000608&pblancNo=2026000608&atchmnflSeqNo=2057047&atchmnflSn=10"
+      },
+      {
+        "label": "분양 홈페이지",
+        "url": "https://the-h-banpo124.com"
       },
       {
         "label": "기사(뉴스핌, 분양가 확정)",
         "url": "https://www.newspim.com/news/view/20261204001079"
-      },
-      {
-        "label": "기사(FETV, 일정)",
-        "url": "https://www.fetv.co.kr/news/articleView.html?idxno=314939"
-      },
-      {
-        "label": "기사(뉴스1)",
-        "url": "https://www.news1.kr/realestate/general/6376841"
-      },
-      {
-        "label": "청약홈 분양정보",
-        "url": "https://www.applyhome.co.kr/ai/aia/selectAPTLttotPblancListView.do"
       }
     ],
-    "memo": "12/17(이후 18일로 변경) 예정이던 입주자모집공고가 서초구청 협의·서류 미비로 잠정 연기됨(2026-12-18 기사). 이르면 다음 주 공고 전망, 청약 접수는 내년으로 넘어갈 수 있음. 공고가 나오면 공고문으로 일정·분양가를 채울 예정.\n그 외 주택형 세대수(164)는 1,801-279-1,358로 계산한 값.",
-    "updated": "2026-12-18"
+    "memo": "청약홈 공고와 모집공고문(2026-12-24) 기준. 공급금액은 주택형별 최고가이고 층·호수별 금액은 공고문 참고.\n12/17 예정이던 공고가 연기됐다가 12/24에 나옴.",
+    "updated": "2026-12-28"
   },
   {
     "id": "namhansanseong-hanshin-thehue-arcel",
@@ -2106,5 +2225,1824 @@
     ],
     "memo": "SH 공고문(2026-12-21) 기준. 신규 매입형 단지(마포더퍼스트·아크로 리츠카운티 등)는 같은 날 공고된 제9차 미리내집에도 일부 물량이 나뉘어 있음. 두 공고를 함께 신청할 수 있는지는 공고문에 명시가 없어 SH 콜센터 확인 필요(각 공고 안에서는 1세대 1주택 신청).\n재공급 단지가 많아 표에는 묶어서 적음. 단지별 보증금·예비자 수는 공고문 13~21쪽.",
     "updated": "2026-12-21"
+  },
+  {
+    "id": "seodaemun-foresthill-jungang",
+    "kind": "subscription",
+    "title": "서대문포레스트힐 중앙하이츠",
+    "region": "서울 서대문구 홍은동",
+    "address": "서울특별시 서대문구 홍은동 322-1",
+    "summary": "홍은동 가로주택정비사업 77세대(일반 35 · 특별 42), 전용 36~84㎡ · 1/4 특별공급, 1/5~6 1순위 · 투기과열지구",
+    "noticeDate": "2026-12-24",
+    "noticeUrl": "https://static.applyhome.co.kr/ai/aia/getAtchmnfl.do?houseManageNo=2026000652&pblancNo=2026000652&atchmnflSeqNo=2056991&atchmnflSn=5",
+    "priceRange": "5억 3,900만 ~ 15억 6,200만 (주택형별 최고가)",
+    "dates": [
+      {
+        "label": "특별공급",
+        "date": "2027-01-04"
+      },
+      {
+        "label": "1순위 해당지역",
+        "date": "2027-01-05"
+      },
+      {
+        "label": "1순위 기타지역",
+        "date": "2027-01-06"
+      },
+      {
+        "label": "2순위",
+        "date": "2027-01-07"
+      },
+      {
+        "label": "당첨자 발표",
+        "date": "2027-01-13"
+      },
+      {
+        "label": "계약 시작",
+        "date": "2027-01-25"
+      },
+      {
+        "label": "계약 마감",
+        "date": "2027-01-27"
+      }
+    ],
+    "units": [
+      {
+        "type": "36G",
+        "area": 36.85,
+        "count": 2,
+        "price": "5억 3,900만"
+      },
+      {
+        "type": "59A",
+        "area": 59.96,
+        "count": 28,
+        "price": "9억 9,600만"
+      },
+      {
+        "type": "61B",
+        "area": 61.32,
+        "count": 8,
+        "price": "9억 4,500만"
+      },
+      {
+        "type": "73C",
+        "area": 73.09,
+        "count": 3,
+        "price": "11억 5,600만"
+      },
+      {
+        "type": "73D",
+        "area": 73.02,
+        "count": 5,
+        "price": "11억 2,200만"
+      },
+      {
+        "type": "73H",
+        "area": 73.15,
+        "count": 3,
+        "price": "11억 7,100만"
+      },
+      {
+        "type": "73P",
+        "area": 73.09,
+        "count": 2,
+        "price": "13억 5,400만"
+      },
+      {
+        "type": "79F",
+        "area": 79.08,
+        "count": 7,
+        "price": "11억 5,100만"
+      },
+      {
+        "type": "79P",
+        "area": 79.08,
+        "count": 1,
+        "price": "13억 8,700만"
+      },
+      {
+        "type": "84E",
+        "area": 84.98,
+        "count": 16,
+        "price": "12억 9,700만"
+      },
+      {
+        "type": "84P",
+        "area": 84.98,
+        "count": 2,
+        "price": "15억 6,200만"
+      }
+    ],
+    "facts": [
+      {
+        "label": "시행 / 시공",
+        "value": "홍은동322의1일원 가로주택정비사업조합 / 씨에이이앤씨(주)"
+      },
+      {
+        "label": "이번 공급",
+        "value": "77세대 (일반 35 · 특별 42)"
+      },
+      {
+        "label": "특별공급 구성",
+        "value": "신혼부부 12 · 다자녀 8 · 신생아 7 · 기관추천 7 · 생애최초 6 · 노부모부양 2"
+      },
+      {
+        "label": "입주 예정",
+        "value": "2029년 5월"
+      },
+      {
+        "label": "거주 요건",
+        "value": "서울 2년 이상 계속 거주자(해당지역) 우선, 그 외 서울·경기·인천 거주자는 기타지역. 1순위 청약통장 24개월 이상 + 지역별·면적별 예치금"
+      },
+      {
+        "label": "규제",
+        "value": "투기과열지구·청약과열지역. 재당첨제한 10년, 전매제한 3년, 거주의무 없음, 분양가상한제 미적용"
+      },
+      {
+        "label": "청약금",
+        "value": "청약통장으로 청약(청약금 없음)"
+      },
+      {
+        "label": "문의",
+        "value": "1899-6730"
+      },
+      {
+        "label": "주택관리번호",
+        "value": "2026000652"
+      }
+    ],
+    "links": [
+      {
+        "label": "청약홈 공고 상세",
+        "url": "https://www.applyhome.co.kr/ai/aia/selectAPTLttotPblancDetail.do?houseManageNo=2026000652&pblancNo=2026000652"
+      },
+      {
+        "label": "모집공고문 PDF",
+        "url": "https://static.applyhome.co.kr/ai/aia/getAtchmnfl.do?houseManageNo=2026000652&pblancNo=2026000652&atchmnflSeqNo=2056991&atchmnflSn=5"
+      }
+    ],
+    "memo": "청약홈 공고와 모집공고문(2026-12-24) 기준. 공급금액은 주택형별 최고가이고 층·호수별 금액은 공고문 참고.",
+    "updated": "2026-12-28"
+  },
+  {
+    "id": "jangan-solencia",
+    "kind": "subscription",
+    "title": "장안 솔렌시아 아파트",
+    "region": "서울 동대문구 장안동",
+    "address": "서울특별시 동대문구 장안동 330-6",
+    "summary": "소규모 단지 39세대(일반 18 · 특별 21), 전용 54~59㎡ · 12/31 특별공급, 1/4~5 1순위 · 2027년 1월 입주 예정",
+    "noticeDate": "2026-12-21",
+    "noticeUrl": "https://static.applyhome.co.kr/ai/aia/getAtchmnfl.do?houseManageNo=2026000613&pblancNo=2026000613&atchmnflSeqNo=2037012&atchmnflSn=9",
+    "priceRange": "7억 8,700만 ~ 8억 7,200만 (주택형별 최고가)",
+    "dates": [
+      {
+        "label": "특별공급",
+        "date": "2026-12-31"
+      },
+      {
+        "label": "1순위 해당지역",
+        "date": "2027-01-04"
+      },
+      {
+        "label": "1순위 기타지역",
+        "date": "2027-01-05"
+      },
+      {
+        "label": "2순위",
+        "date": "2027-01-06"
+      },
+      {
+        "label": "당첨자 발표",
+        "date": "2027-01-12"
+      },
+      {
+        "label": "계약 시작",
+        "date": "2027-01-24"
+      },
+      {
+        "label": "계약 마감",
+        "date": "2027-01-26"
+      }
+    ],
+    "units": [
+      {
+        "type": "54",
+        "area": 54.08,
+        "count": 1,
+        "price": "8억 700만"
+      },
+      {
+        "type": "55",
+        "area": 55.16,
+        "count": 1,
+        "price": "7억 8,700만"
+      },
+      {
+        "type": "58A",
+        "area": 58.93,
+        "count": 12,
+        "price": "8억 6,700만"
+      },
+      {
+        "type": "58B",
+        "area": 58.83,
+        "count": 1,
+        "price": "8억 1,700만"
+      },
+      {
+        "type": "58C",
+        "area": 58.5,
+        "count": 1,
+        "price": "8억 1,700만"
+      },
+      {
+        "type": "59A",
+        "area": 59.63,
+        "count": 1,
+        "price": "7억 9,700만"
+      },
+      {
+        "type": "59B",
+        "area": 59.62,
+        "count": 11,
+        "price": "8억 7,200만"
+      },
+      {
+        "type": "59C",
+        "area": 59.16,
+        "count": 11,
+        "price": "8억 7,200만"
+      }
+    ],
+    "facts": [
+      {
+        "label": "시행 / 시공",
+        "value": "(주)아모로워터 / 솔렌시아종합건설(주)"
+      },
+      {
+        "label": "이번 공급",
+        "value": "39세대 (일반 18 · 특별 21)"
+      },
+      {
+        "label": "특별공급 구성",
+        "value": "신혼부부 5 · 다자녀 4 · 신생아 4 · 기관추천 4 · 생애최초 3 · 노부모부양 1"
+      },
+      {
+        "label": "입주 예정",
+        "value": "2027년 1월"
+      },
+      {
+        "label": "거주 요건",
+        "value": "서울 2년 이상 계속 거주자(해당지역) 우선, 그 외 서울·경기·인천 거주자는 기타지역. 1순위 청약통장 24개월 이상 + 지역별·면적별 예치금"
+      },
+      {
+        "label": "규제",
+        "value": "투기과열지구·청약과열지역. 재당첨제한 10년, 전매제한 3년, 거주의무 없음"
+      },
+      {
+        "label": "청약금",
+        "value": "청약통장으로 청약(청약금 없음)"
+      },
+      {
+        "label": "문의",
+        "value": "02-2245-5600"
+      },
+      {
+        "label": "주택관리번호",
+        "value": "2026000613"
+      }
+    ],
+    "links": [
+      {
+        "label": "청약홈 공고 상세",
+        "url": "https://www.applyhome.co.kr/ai/aia/selectAPTLttotPblancDetail.do?houseManageNo=2026000613&pblancNo=2026000613"
+      },
+      {
+        "label": "모집공고문 PDF",
+        "url": "https://static.applyhome.co.kr/ai/aia/getAtchmnfl.do?houseManageNo=2026000613&pblancNo=2026000613&atchmnflSeqNo=2037012&atchmnflSn=9"
+      }
+    ],
+    "memo": "청약홈 공고와 모집공고문(2026-12-21) 기준. 공급금액은 주택형별 최고가이고 층·호수별 금액은 공고문 참고.",
+    "updated": "2026-12-28"
+  },
+  {
+    "id": "yeongdeungpo-xi-dignity-cancel-202612",
+    "kind": "subscription",
+    "title": "영등포자이 디그니티 (조합원 취소분)",
+    "region": "서울 영등포구 양평동1가",
+    "address": "서울특별시 영등포구 양평동1가 265-1",
+    "mapQuery": "영등포자이디그니티",
+    "summary": "조합원 취소분 4세대(전부 일반공급), 전용 59·84㎡ · 1/4~5 1순위, 청약통장 필요 · 2027년 1월 입주 예정",
+    "noticeDate": "2026-12-23",
+    "noticeUrl": "https://static.applyhome.co.kr/ai/aia/getAtchmnfl.do?houseManageNo=2026000651&pblancNo=2026000651&atchmnflSeqNo=2070058&atchmnflSn=2",
+    "priceRange": "18억 3,400만 ~ 23억 9,400만 (주택형별 최고가)",
+    "dates": [
+      {
+        "label": "1순위 해당지역",
+        "date": "2027-01-04"
+      },
+      {
+        "label": "1순위 기타지역",
+        "date": "2027-01-05"
+      },
+      {
+        "label": "2순위",
+        "date": "2027-01-06"
+      },
+      {
+        "label": "당첨자 발표",
+        "date": "2027-01-12"
+      },
+      {
+        "label": "서류 접수 시작",
+        "date": "2027-01-18"
+      },
+      {
+        "label": "서류 접수 마감",
+        "date": "2027-01-19"
+      },
+      {
+        "label": "계약 시작",
+        "date": "2027-01-25"
+      },
+      {
+        "label": "계약 마감",
+        "date": "2027-01-27"
+      }
+    ],
+    "units": [
+      {
+        "type": "59A",
+        "area": 59.99,
+        "count": 1,
+        "price": "18억 3,400만"
+      },
+      {
+        "type": "59C",
+        "area": 59.93,
+        "count": 1,
+        "price": "18억 3,400만"
+      },
+      {
+        "type": "84A",
+        "area": 84.91,
+        "count": 1,
+        "price": "23억 9,400만"
+      },
+      {
+        "type": "84B",
+        "area": 84.84,
+        "count": 1,
+        "price": "23억 4,600만"
+      }
+    ],
+    "facts": [
+      {
+        "label": "시행 / 시공",
+        "value": "양평제12구역도시환경정비사업조합 / GS건설(주)"
+      },
+      {
+        "label": "이번 공급",
+        "value": "4세대 (모두 일반공급, 특별공급 없음)"
+      },
+      {
+        "label": "입주 예정",
+        "value": "2027년 1월"
+      },
+      {
+        "label": "거주 요건",
+        "value": "서울 2년 이상 계속 거주자(해당지역) 우선, 그 외 서울·경기·인천 거주자는 기타지역. 1순위 청약통장 24개월 이상 + 지역별·면적별 예치금, 세대주"
+      },
+      {
+        "label": "규제",
+        "value": "투기과열지구·청약과열지역. 재당첨제한 10년, 전매제한 3년, 거주의무·분양가상한제 미적용"
+      },
+      {
+        "label": "청약금",
+        "value": "청약통장으로 청약(청약금 없음)"
+      },
+      {
+        "label": "문의",
+        "value": "02-2052-0180"
+      },
+      {
+        "label": "주택관리번호",
+        "value": "2026000651"
+      }
+    ],
+    "links": [
+      {
+        "label": "청약홈 공고 상세",
+        "url": "https://www.applyhome.co.kr/ai/aia/selectAPTLttotPblancDetail.do?houseManageNo=2026000651&pblancNo=2026000651"
+      },
+      {
+        "label": "모집공고문 PDF",
+        "url": "https://static.applyhome.co.kr/ai/aia/getAtchmnfl.do?houseManageNo=2026000651&pblancNo=2026000651&atchmnflSeqNo=2070058&atchmnflSn=2"
+      },
+      {
+        "label": "분양 홈페이지",
+        "url": "https://xi.co.kr/ydp"
+      }
+    ],
+    "memo": "청약홈 공고와 모집공고문(2026-12-23) 기준. 공급금액은 주택형별 최고가이고 층·호수별 금액은 공고문 참고.",
+    "updated": "2026-12-28"
+  },
+  {
+    "id": "yangju-deokgye-gwell-elium-2",
+    "kind": "subscription",
+    "title": "지웰 엘리움 양주 덕계역 (2회차)",
+    "region": "경기 양주시 덕계동",
+    "address": "경기도 양주시 덕계동 152",
+    "mapQuery": "지웰 엘리움 양주 덕계역",
+    "summary": "전용 49㎡ 단일 240세대(일반 108 · 특별 132), 최고 3억 5,100만 · 12/28 특별공급, 12/29 1순위 · 비규제지역",
+    "noticeDate": "2026-12-18",
+    "noticeUrl": "https://static.applyhome.co.kr/ai/aia/getAtchmnfl.do?houseManageNo=2026000642&pblancNo=2026000642&atchmnflSeqNo=2059170&atchmnflSn=2",
+    "priceRange": "3억 5,100만 (최고가)",
+    "dates": [
+      {
+        "label": "특별공급",
+        "date": "2026-12-28"
+      },
+      {
+        "label": "1순위",
+        "date": "2026-12-29"
+      },
+      {
+        "label": "2순위",
+        "date": "2026-12-30"
+      },
+      {
+        "label": "당첨자 발표",
+        "date": "2027-01-06"
+      },
+      {
+        "label": "계약 시작",
+        "date": "2027-01-18"
+      },
+      {
+        "label": "계약 마감",
+        "date": "2027-01-20"
+      }
+    ],
+    "units": [
+      {
+        "type": "49",
+        "area": 49.99,
+        "count": 240,
+        "price": "3억 5,100만"
+      }
+    ],
+    "facts": [
+      {
+        "label": "시행 / 시공",
+        "value": "(주)신영피에프브이제3호 / 대방산업개발(주)"
+      },
+      {
+        "label": "이번 공급",
+        "value": "240세대 (일반 108 · 특별 132)"
+      },
+      {
+        "label": "특별공급 구성",
+        "value": "신혼부부 36 · 다자녀 24 · 신생아 24 · 기관추천 24 · 생애최초 17 · 노부모부양 7"
+      },
+      {
+        "label": "입주 예정",
+        "value": "2029년 4월"
+      },
+      {
+        "label": "거주 요건",
+        "value": "양주시 거주자 우선, 그 외 서울·경기·인천 거주자. 1순위 청약통장 12개월 이상 + 예치금"
+      },
+      {
+        "label": "규제",
+        "value": "비규제지역. 재당첨제한·거주의무 없음, 전매제한 6개월, 분양가상한제 미적용"
+      },
+      {
+        "label": "청약금",
+        "value": "청약통장으로 청약(청약금 없음)"
+      },
+      {
+        "label": "문의",
+        "value": "1533-0554"
+      },
+      {
+        "label": "주택관리번호",
+        "value": "2026000642"
+      }
+    ],
+    "links": [
+      {
+        "label": "청약홈 공고 상세",
+        "url": "https://www.applyhome.co.kr/ai/aia/selectAPTLttotPblancDetail.do?houseManageNo=2026000642&pblancNo=2026000642"
+      },
+      {
+        "label": "모집공고문 PDF",
+        "url": "https://static.applyhome.co.kr/ai/aia/getAtchmnfl.do?houseManageNo=2026000642&pblancNo=2026000642&atchmnflSeqNo=2059170&atchmnflSn=2"
+      },
+      {
+        "label": "분양 홈페이지",
+        "url": "https://sales.g-well.co.kr/yjdg/"
+      }
+    ],
+    "memo": "청약홈 공고와 모집공고문(2026-12-18) 기준. 공급금액은 주택형별 최고가이고 층·호수별 금액은 공고문 참고.",
+    "updated": "2026-12-28"
+  },
+  {
+    "id": "jinwi-starhills-parkview-cancel-202612",
+    "kind": "subscription",
+    "title": "진위역 서희스타힐스 더 파크뷰 (조합원 취소분)",
+    "region": "경기 평택시 진위면",
+    "address": "경기도 평택시 진위면 갈곶리 239-60",
+    "mapQuery": "진위역 서희스타힐스 더 파크뷰",
+    "summary": "조합원 취소분 52세대(일반 27 · 특별 25), 전용 59~84㎡ · 1/7 특별공급, 1/8 1순위 · 비규제지역, 전국 청약 가능 · 2027년 2월 입주 예정",
+    "noticeDate": "2026-12-28",
+    "noticeUrl": "https://static.applyhome.co.kr/ai/aia/getAtchmnfl.do?houseManageNo=2026000636&pblancNo=2026000636&atchmnflSeqNo=2062088&atchmnflSn=8",
+    "priceRange": "4억 9,300만 ~ 6억 6,000만 (주택형별 최고가)",
+    "dates": [
+      {
+        "label": "특별공급",
+        "date": "2027-01-07"
+      },
+      {
+        "label": "1순위",
+        "date": "2027-01-08"
+      },
+      {
+        "label": "2순위",
+        "date": "2027-01-11"
+      },
+      {
+        "label": "당첨자 발표",
+        "date": "2027-01-18"
+      },
+      {
+        "label": "서류 접수 시작",
+        "date": "2027-01-29"
+      },
+      {
+        "label": "서류 접수 마감",
+        "date": "2027-01-31"
+      },
+      {
+        "label": "계약 시작",
+        "date": "2027-02-04"
+      },
+      {
+        "label": "계약 마감",
+        "date": "2027-02-06"
+      }
+    ],
+    "units": [
+      {
+        "type": "59A",
+        "area": 59.75,
+        "count": 9,
+        "price": "4억 9,400만"
+      },
+      {
+        "type": "59B",
+        "area": 59.77,
+        "count": 10,
+        "price": "4억 9,300만"
+      },
+      {
+        "type": "71A",
+        "area": 71.78,
+        "count": 1,
+        "price": "5억 3,100만"
+      },
+      {
+        "type": "71B",
+        "area": 71.7,
+        "count": 14,
+        "price": "5억 8,500만"
+      },
+      {
+        "type": "71C",
+        "area": 71.82,
+        "count": 2,
+        "price": "5억 8,600만"
+      },
+      {
+        "type": "71D",
+        "area": 71.5,
+        "count": 3,
+        "price": "5억 7,800만"
+      },
+      {
+        "type": "84A",
+        "area": 84.83,
+        "count": 4,
+        "price": "6억 4,100만"
+      },
+      {
+        "type": "84B",
+        "area": 84.72,
+        "count": 8,
+        "price": "6억 6,000만"
+      },
+      {
+        "type": "84C",
+        "area": 84.79,
+        "count": 1,
+        "price": "6억 2,700만"
+      }
+    ],
+    "facts": [
+      {
+        "label": "시행 / 시공",
+        "value": "엘지로 지역주택조합 / (주)서희건설"
+      },
+      {
+        "label": "이번 공급",
+        "value": "52세대 (일반 27 · 특별 25)"
+      },
+      {
+        "label": "특별공급 구성",
+        "value": "신혼부부 7 · 기관추천 5 · 다자녀 4 · 생애최초 4 · 신생아 4 · 노부모부양 1"
+      },
+      {
+        "label": "입주 예정",
+        "value": "2027년 2월"
+      },
+      {
+        "label": "거주 요건",
+        "value": "평택시 6개월 이상 계속 거주자 우선, 그 외 전국 거주자 가능. 1순위 청약통장 12개월 이상 + 예치금"
+      },
+      {
+        "label": "규제",
+        "value": "비규제지역. 재당첨제한·거주의무 없음, 전매제한 6개월, 분양가상한제 미적용"
+      },
+      {
+        "label": "청약금",
+        "value": "청약통장으로 청약(청약금 없음)"
+      },
+      {
+        "label": "문의",
+        "value": "1800-6366"
+      },
+      {
+        "label": "주택관리번호",
+        "value": "2026000636"
+      }
+    ],
+    "links": [
+      {
+        "label": "청약홈 공고 상세",
+        "url": "https://www.applyhome.co.kr/ai/aia/selectAPTLttotPblancDetail.do?houseManageNo=2026000636&pblancNo=2026000636"
+      },
+      {
+        "label": "모집공고문 PDF",
+        "url": "https://static.applyhome.co.kr/ai/aia/getAtchmnfl.do?houseManageNo=2026000636&pblancNo=2026000636&atchmnflSeqNo=2062088&atchmnflSn=8"
+      },
+      {
+        "label": "분양 홈페이지",
+        "url": "https://starhills-jinwi.com"
+      }
+    ],
+    "memo": "청약홈 공고와 모집공고문(2026-12-28) 기준. 공급금액은 주택형별 최고가이고 층·호수별 금액은 공고문 참고.",
+    "updated": "2026-12-28"
+  },
+  {
+    "id": "cheonggye-norwayforest-remain-15",
+    "kind": "subscription",
+    "title": "청계 노르웨이숲 무순위 (15차)",
+    "region": "서울 중구 황학동",
+    "address": "서울특별시 중구 황학동 1756",
+    "mapQuery": "청계노르웨이숲",
+    "summary": "잔여 10세대 무순위, 전용 39㎡ 7억 2,826만~7억 4,826만 · 1/4~5 접수 · 전국 무주택 세대구성원, 청약통장 불필요",
+    "noticeDate": "2026-12-28",
+    "noticeUrl": "https://static.applyhome.co.kr/ai/aia/getAtchmnfl.do?houseManageNo=2026910322&pblancNo=2026910322&atchmnflSeqNo=2048129&atchmnflSn=4",
+    "priceRange": "7억 2,826만 ~ 7억 4,826만",
+    "dates": [
+      {
+        "label": "무순위 접수 시작",
+        "date": "2027-01-04"
+      },
+      {
+        "label": "무순위 접수 마감",
+        "date": "2027-01-05"
+      },
+      {
+        "label": "당첨자 발표",
+        "date": "2027-01-08"
+      },
+      {
+        "label": "서류·계약 시작",
+        "date": "2027-01-14"
+      },
+      {
+        "label": "서류·계약 마감",
+        "date": "2027-01-17"
+      }
+    ],
+    "units": [
+      {
+        "type": "39",
+        "area": 39.7,
+        "count": 10,
+        "price": "7억 2,826만~7억 4,826만"
+      }
+    ],
+    "facts": [
+      {
+        "label": "시행",
+        "value": "황학동청계지역주택조합"
+      },
+      {
+        "label": "규모",
+        "value": "지상 20층, 4개 동, 총 404세대 중 일반분양 잔여 10세대 (101동 4 · 104동 6)"
+      },
+      {
+        "label": "자격",
+        "value": "공고일 현재 전국에 거주하는 무주택세대구성원인 성년자. 이 단지에 이미 당첨된 사람은 불가"
+      },
+      {
+        "label": "입주 예정",
+        "value": "2028년 7월"
+      },
+      {
+        "label": "규제",
+        "value": "재당첨제한·거주의무 없음, 전매제한은 최초 당첨자 발표일(2025-05-12)부터 3년"
+      },
+      {
+        "label": "납부",
+        "value": "계약금 10% · 중도금 60% · 잔금 30%"
+      },
+      {
+        "label": "문의",
+        "value": "1555-0807"
+      },
+      {
+        "label": "주택관리번호",
+        "value": "2026910322"
+      }
+    ],
+    "links": [
+      {
+        "label": "청약홈 공고 상세",
+        "url": "https://www.applyhome.co.kr/ai/aia/selectAPTRemndrLttotPblancDetailView.do?houseManageNo=2026910322&pblancNo=2026910322"
+      },
+      {
+        "label": "모집공고문 PDF",
+        "url": "https://static.applyhome.co.kr/ai/aia/getAtchmnfl.do?houseManageNo=2026910322&pblancNo=2026910322&atchmnflSeqNo=2048129&atchmnflSn=4"
+      }
+    ],
+    "memo": "무순위 모집공고문(2026-12-28) 기준. 층별 분양가: 6~7층 7억 2,826만, 8~12층 7억 3,826만, 14~17층 7억 4,826만.",
+    "updated": "2026-12-28"
+  },
+  {
+    "id": "boramae-present-resupply-202612",
+    "kind": "subscription",
+    "title": "동작 보라매역 프리센트 (불법행위 재공급)",
+    "region": "서울 동작구 신대방동",
+    "address": "서울특별시 동작구 신대방동 377-1",
+    "mapQuery": "보라매역 프리센트",
+    "summary": "계약 취소 주택 2세대(일반 1 · 특별 1), 전용 42~43㎡ · 12/29 특별공급, 12/30 일반공급 · 서울 거주 무주택, 추첨, 청약통장 불필요",
+    "noticeDate": "2026-12-24",
+    "noticeUrl": "https://static.applyhome.co.kr/ai/aia/getAtchmnfl.do?houseManageNo=2026930054&pblancNo=2026930054&atchmnflSeqNo=2070041&atchmnflSn=4",
+    "priceRange": "6억 6,100만 ~ 6억 8,700만 (주택형별 최고가)",
+    "dates": [
+      {
+        "label": "특별공급",
+        "date": "2026-12-29"
+      },
+      {
+        "label": "일반공급",
+        "date": "2026-12-30"
+      },
+      {
+        "label": "당첨자 발표",
+        "date": "2027-01-05"
+      },
+      {
+        "label": "서류 접수 시작",
+        "date": "2027-01-12"
+      },
+      {
+        "label": "서류 접수 마감",
+        "date": "2027-01-14"
+      },
+      {
+        "label": "계약 시작",
+        "date": "2027-01-19"
+      },
+      {
+        "label": "계약 마감",
+        "date": "2027-01-21"
+      }
+    ],
+    "units": [
+      {
+        "type": "42C",
+        "area": 42.76,
+        "count": 1,
+        "price": "6억 6,100만"
+      },
+      {
+        "type": "43D",
+        "area": 43.21,
+        "count": 1,
+        "price": "6억 8,700만"
+      }
+    ],
+    "facts": [
+      {
+        "label": "시행 / 시공",
+        "value": "대신자산신탁(주) / 에이스디엔시(주)"
+      },
+      {
+        "label": "이번 공급",
+        "value": "42C 일반공급 1세대, 43D 특별공급 1세대"
+      },
+      {
+        "label": "자격",
+        "value": "서울 거주자만. 일반공급은 무주택세대주, 특별공급은 유형별 요건을 갖춘 무주택세대구성원. 추첨"
+      },
+      {
+        "label": "입주 예정",
+        "value": "2027년 1월"
+      },
+      {
+        "label": "규제",
+        "value": "투기과열지구. 재당첨제한 10년, 전매제한은 최초 당첨자 발표일(2024-07-03)부터 3년, 거주의무 없음"
+      },
+      {
+        "label": "주의",
+        "value": "현재 상태와 기존 선택 품목을 그대로 받는 조건(수선·추가 옵션 요구 불가)"
+      },
+      {
+        "label": "문의",
+        "value": "1577-4830"
+      },
+      {
+        "label": "주택관리번호",
+        "value": "2026930054"
+      }
+    ],
+    "links": [
+      {
+        "label": "청약홈 공고 상세",
+        "url": "https://www.applyhome.co.kr/ai/aia/selectAPTRemndrLttotPblancDetailView.do?houseManageNo=2026930054&pblancNo=2026930054"
+      },
+      {
+        "label": "모집공고문 PDF",
+        "url": "https://static.applyhome.co.kr/ai/aia/getAtchmnfl.do?houseManageNo=2026930054&pblancNo=2026930054&atchmnflSeqNo=2070041&atchmnflSn=4"
+      }
+    ],
+    "memo": "청약홈 공고와 모집공고문(2026-12-24) 기준. 공급금액은 주택형별 최고가이고 층·호수별 금액은 공고문 참고.\n특별공급 유형은 공고문 확인 필요.",
+    "updated": "2026-12-28"
+  },
+  {
+    "id": "lh-gongneung-yangwon-happy-reserve-202612",
+    "kind": "rental",
+    "title": "LH 서울공릉·서울양원S1 행복주택 예비입주자 모집",
+    "region": "서울 (노원구 공릉동·중랑구 망우동)",
+    "summary": "행복주택 2개 단지 예비입주자 228명(공릉 37 · 양원S1 191), 전용 14~40㎡ · 대학생·청년 중심 · 1/4~1/6 인터넷 청약, 추첨",
+    "noticeDate": "2026-12-22",
+    "noticeUrl": "https://apply.lh.or.kr/lhapply/apply/wt/wrtanc/selectWrtancInfo.do?panId=2015122300021142&ccrCnntSysDsCd=03&uppAisTpCd=06&aisTpCd=10&mi=1026",
+    "priceRange": "보증금 3,365만~9,200만 + 월 12.6만~36.8만 (전환 가능)",
+    "dates": [
+      {
+        "label": "인터넷 청약 시작",
+        "date": "2027-01-04"
+      },
+      {
+        "label": "인터넷 청약 마감",
+        "date": "2027-01-06"
+      },
+      {
+        "label": "서류제출 대상자 발표",
+        "date": "2027-01-12"
+      },
+      {
+        "label": "서류 제출 시작",
+        "date": "2027-01-18"
+      },
+      {
+        "label": "서류 제출 마감",
+        "date": "2027-01-22"
+      },
+      {
+        "label": "당첨자(예비순번) 발표",
+        "date": "2027-05-27"
+      }
+    ],
+    "units": [
+      {
+        "type": "공릉 16 대학생·청년",
+        "area": 16.77,
+        "count": 11,
+        "price": "3,400만~3,600만 / 월 13.6만~14.4만"
+      },
+      {
+        "type": "공릉 19 대학생·청년",
+        "area": 19.38,
+        "count": 6,
+        "price": "3,910만~4,140만 / 월 15.6만~16.6만"
+      },
+      {
+        "type": "공릉 29 고령자",
+        "area": 29.38,
+        "count": 3,
+        "price": "6,574만 / 월 26.3만"
+      },
+      {
+        "type": "공릉 36 신혼부부·한부모",
+        "area": 36.48,
+        "count": 12,
+        "price": "8,400만 / 월 33.6만"
+      },
+      {
+        "type": "공릉 40 신혼부부·한부모",
+        "area": 40.32,
+        "count": 5,
+        "price": "9,200만 / 월 36.8만"
+      },
+      {
+        "type": "양원S1 14 대학생·청년",
+        "area": 14.96,
+        "count": 160,
+        "price": "3,365만~3,563만 / 월 12.6만~13.4만"
+      },
+      {
+        "type": "양원S1 26 대학생·청년",
+        "area": 26.75,
+        "count": 7,
+        "price": "6,017만~6,371만 / 월 22.6만~23.9만"
+      },
+      {
+        "type": "양원S1 26 주거급여수급자",
+        "area": 26.75,
+        "count": 17,
+        "price": "5,364만 / 월 20.1만"
+      },
+      {
+        "type": "양원S1 26 고령자(주거약자)",
+        "area": 26.75,
+        "count": 7,
+        "price": "6,794만 / 월 25.5만"
+      }
+    ],
+    "facts": [
+      {
+        "label": "성격",
+        "value": "이미 지어진 단지의 예비입주자(대기 순번) 모집. 공가가 생기면 순번대로 계약하므로 입주까지 오래 걸릴 수 있음. 분양전환 없음"
+      },
+      {
+        "label": "모집 단지",
+        "value": "서울공릉(공릉로51길 20, 100호), 서울양원S1(양원역로 92, 924호)"
+      },
+      {
+        "label": "지역",
+        "value": "서울 또는 연접지역(의정부·남양주·구리·하남·성남·과천·안양·광명·부천·인천·김포·고양·양주)이 거주지나 대학 소재지(대학생)인 사람만(1순위). 2·3순위는 모집하지 않음"
+      },
+      {
+        "label": "대학생·청년",
+        "value": "대학생·졸업 2년 이내 취업준비생 / 만 19~39세(1986-12-23~2007-12-22 출생) 또는 소득 활동 5년 이내 사회초년생"
+      },
+      {
+        "label": "소득 (월평균)",
+        "value": "1인 4,576,036원(120%) · 2인 6,452,897원(110%) · 3인 8,168,429원(100%) · 4인 8,802,202원 이하"
+      },
+      {
+        "label": "자산",
+        "value": "대학생 총자산 1억 800만 · 자동차 없음 / 청년 총자산 2억 5,100만 · 자동차 4,542만 이하"
+      },
+      {
+        "label": "선정 방식",
+        "value": "서류제출 대상자와 예비 순번 모두 추첨. 2세 미만 자녀가 있으면 30% 범위에서 우선배정"
+      },
+      {
+        "label": "주의",
+        "value": "공릉·양원S1·양원S2 중 1세대 1주택만 신청 가능, 중복 신청하면 전부 무효"
+      },
+      {
+        "label": "문의",
+        "value": "LH 콜센터 1600-1004"
+      }
+    ],
+    "links": [
+      {
+        "label": "LH 공고",
+        "url": "https://apply.lh.or.kr/lhapply/apply/wt/wrtanc/selectWrtancInfo.do?panId=2015122300021142&ccrCnntSysDsCd=03&uppAisTpCd=06&aisTpCd=10&mi=1026"
+      },
+      {
+        "label": "공고문 PDF",
+        "url": "https://apply.lh.or.kr/lhapply/lhFile.do?fileid=70054538"
+      },
+      {
+        "label": "LH청약플러스 청약",
+        "url": "https://apply.lh.or.kr"
+      }
+    ],
+    "memo": "LH 공고문(2026-12-22) 기준. 임대료는 공고일 기준 기본 조건이며 계약 시점에 바뀔 수 있음. 대학생·청년 임대료는 소득 없음~소득 있음 범위.",
+    "updated": "2026-12-28"
+  },
+  {
+    "id": "lh-yangwon-s2-happy-reserve-202612",
+    "kind": "rental",
+    "title": "LH 서울양원S2 신혼희망타운 행복주택 예비입주자 모집",
+    "region": "서울 중랑구 망우동",
+    "address": "서울특별시 중랑구 양원역로10길 47",
+    "mapQuery": "중랑숲시티프라디움",
+    "summary": "신혼희망타운 행복주택 예비입주자 11명(신혼부부·한부모), 전용 46·55㎡ · 1/4~1/6 인터넷 청약, 추첨",
+    "noticeDate": "2026-12-22",
+    "noticeUrl": "https://apply.lh.or.kr/lhapply/apply/wt/wrtanc/selectWrtancInfo.do?panId=2015122300021143&ccrCnntSysDsCd=03&uppAisTpCd=39&aisTpCd=42&mi=1026",
+    "priceRange": "보증금 1억 2,409만~1억 4,959만 + 월 46.5만~56.1만 (전환 가능)",
+    "dates": [
+      {
+        "label": "인터넷 청약 시작",
+        "date": "2027-01-04"
+      },
+      {
+        "label": "인터넷 청약 마감",
+        "date": "2027-01-06"
+      },
+      {
+        "label": "서류제출 대상자 발표",
+        "date": "2027-01-12"
+      },
+      {
+        "label": "서류 제출 시작",
+        "date": "2027-01-18"
+      },
+      {
+        "label": "서류 제출 마감",
+        "date": "2027-01-22"
+      },
+      {
+        "label": "당첨자(예비순번) 발표",
+        "date": "2027-05-27"
+      }
+    ],
+    "units": [
+      {
+        "type": "46A 신혼부부·한부모",
+        "area": 46.89,
+        "count": 6,
+        "price": "1억 2,409만 / 월 46.5만"
+      },
+      {
+        "type": "46A 주거약자",
+        "area": 46.89,
+        "count": 3,
+        "price": "1억 2,536만 / 월 47.0만"
+      },
+      {
+        "type": "55A 주거약자",
+        "area": 55.95,
+        "count": 2,
+        "price": "1억 4,959만 / 월 56.1만"
+      }
+    ],
+    "facts": [
+      {
+        "label": "성격",
+        "value": "이미 지어진 단지의 예비입주자(대기 순번) 모집. 공가가 생기면 순번대로 계약하므로 입주까지 오래 걸릴 수 있음. 분양전환 없음"
+      },
+      {
+        "label": "자격",
+        "value": "혼인 7년 이내 또는 6세 이하 자녀가 있는 신혼부부, 예비신혼부부, 6세 이하 자녀를 둔 한부모. 세대 전원 무주택, 입주 전 청약통장 가입"
+      },
+      {
+        "label": "지역",
+        "value": "서울 또는 연접지역(의정부·남양주·구리·하남·성남·과천·안양·광명·부천·인천·김포·고양·양주)이 거주지나 소득 근거지인 사람만(1순위). 2·3순위는 모집하지 않음"
+      },
+      {
+        "label": "소득 – 신혼부부 (월평균)",
+        "value": "2인 6,452,897원(110%) · 3인 8,168,429원(100%) · 4인 8,802,202원 이하"
+      },
+      {
+        "label": "소득 – 맞벌이 신혼부부",
+        "value": "2인 7,626,151원(130%) · 3인 9,802,115원(120%) · 4인 10,562,642원 이하"
+      },
+      {
+        "label": "자산 – 신혼부부",
+        "value": "총자산 3억 4,500만 원 이하, 자동차 4,542만 원 이하"
+      },
+      {
+        "label": "출산 가산",
+        "value": "2023-03-28 이후 출산 자녀 1명 +10%p, 2명 이상 +20%p (자산 한도도 상향)"
+      },
+      {
+        "label": "거주 기간",
+        "value": "2년 단위 갱신. 신혼부부·한부모 무자녀 10년, 자녀 1명 이상 14년"
+      },
+      {
+        "label": "주거약자용",
+        "value": "55A와 46A 3명은 주거약자 요건을 갖춘 신혼부부·한부모용"
+      },
+      {
+        "label": "주의",
+        "value": "공릉·양원S1·양원S2 중 1세대 1주택만 신청 가능, 중복 신청하면 전부 무효"
+      },
+      {
+        "label": "문의",
+        "value": "LH 콜센터 1600-1004"
+      }
+    ],
+    "links": [
+      {
+        "label": "LH 공고",
+        "url": "https://apply.lh.or.kr/lhapply/apply/wt/wrtanc/selectWrtancInfo.do?panId=2015122300021143&ccrCnntSysDsCd=03&uppAisTpCd=39&aisTpCd=42&mi=1026"
+      },
+      {
+        "label": "공고문 PDF",
+        "url": "https://apply.lh.or.kr/lhapply/lhFile.do?fileid=70033876"
+      },
+      {
+        "label": "LH청약플러스 청약",
+        "url": "https://apply.lh.or.kr"
+      }
+    ],
+    "memo": "LH 공고문(2026-12-22) 기준. 임대료는 공고일 기준 기본 조건이며 계약 시점에 바뀔 수 있음.",
+    "updated": "2026-12-28"
+  },
+  {
+    "id": "lh-suwon-dangsu-a5-happy-reserve-202612",
+    "kind": "rental",
+    "title": "LH 수원당수 A-5 신혼희망타운 행복주택 예비입주자 모집",
+    "region": "경기 수원시 권선구 당수동",
+    "address": "경기도 수원시 권선구 당수동 388-19",
+    "mapQuery": "수원당수 A-5블록",
+    "summary": "신혼희망타운 행복주택 예비입주자 120명(신혼부부·한부모, 이 중 80명은 주거약자용), 전용 46·55㎡ · 1/5~1/7 인터넷 청약 · 2027년 6월 입주 예정",
+    "noticeDate": "2026-12-23",
+    "noticeUrl": "https://apply.lh.or.kr/lhapply/apply/wt/wrtanc/selectWrtancInfo.do?panId=2015122300021238&ccrCnntSysDsCd=03&uppAisTpCd=39&aisTpCd=42&mi=1026",
+    "priceRange": "보증금 8,760만~1억 400만 + 월 37.2만~44.2만 (전환 가능)",
+    "dates": [
+      {
+        "label": "인터넷 청약 시작",
+        "date": "2027-01-05"
+      },
+      {
+        "label": "인터넷 청약 마감",
+        "date": "2027-01-07"
+      },
+      {
+        "label": "서류제출 대상자 발표",
+        "date": "2027-01-13"
+      },
+      {
+        "label": "서류 제출 시작",
+        "date": "2027-01-14"
+      },
+      {
+        "label": "서류 제출 마감",
+        "date": "2027-01-20"
+      },
+      {
+        "label": "당첨자 발표",
+        "date": "2027-04-15"
+      },
+      {
+        "label": "계약 시작",
+        "date": "2027-04-27"
+      },
+      {
+        "label": "계약 마감",
+        "date": "2027-04-29"
+      }
+    ],
+    "units": [
+      {
+        "type": "46A 주거약자",
+        "area": 46.9,
+        "count": 20,
+        "price": "8,800만 / 월 37.4만"
+      },
+      {
+        "type": "46B",
+        "area": 46.75,
+        "count": 10,
+        "price": "8,760만 / 월 37.2만"
+      },
+      {
+        "type": "55A 주거약자",
+        "area": 55.87,
+        "count": 20,
+        "price": "1억 400만 / 월 44.2만"
+      },
+      {
+        "type": "55B 주거약자",
+        "area": 55.91,
+        "count": 20,
+        "price": "1억 400만 / 월 44.2만"
+      },
+      {
+        "type": "55D",
+        "area": 55.75,
+        "count": 30,
+        "price": "1억 240만 / 월 43.5만"
+      },
+      {
+        "type": "55D 주거약자",
+        "area": 55.75,
+        "count": 20,
+        "price": "1억 240만 / 월 43.5만"
+      }
+    ],
+    "facts": [
+      {
+        "label": "성격",
+        "value": "최초 모집 뒤 미계약 잔여(발표 때까지 변동)와 해약에 대비한 예비입주자 모집. 순번에 따라 계약. 분양전환 없음"
+      },
+      {
+        "label": "자격",
+        "value": "혼인 7년 이내 또는 6세 이하 자녀가 있는 신혼부부, 예비신혼부부, 6세 이하 자녀를 둔 한부모. 세대 전원 무주택, 입주 전 청약통장 가입"
+      },
+      {
+        "label": "소득 – 신혼부부 (월평균)",
+        "value": "2인 6,452,897원(110%) · 3인 8,168,429원(100%) · 4인 8,802,202원 이하"
+      },
+      {
+        "label": "소득 – 맞벌이 신혼부부",
+        "value": "2인 7,626,151원(130%) · 3인 9,802,115원(120%) · 4인 10,562,642원 이하"
+      },
+      {
+        "label": "자산 – 신혼부부",
+        "value": "총자산 3억 4,500만 원 이하, 자동차 4,542만 원 이하"
+      },
+      {
+        "label": "출산 가산",
+        "value": "2023-03-28 이후 출산 자녀 1명 +10%p, 2명 이상 +20%p (자산 한도도 상향)"
+      },
+      {
+        "label": "순위",
+        "value": "1순위 수원시 또는 연접지역(용인·화성·의왕·안산) 거주 또는 소득 근거지, 2순위 그 외 경기·서울·인천, 3순위 그 밖"
+      },
+      {
+        "label": "거주 기간",
+        "value": "2년 단위 갱신. 신혼부부·한부모 무자녀 10년, 자녀 1명 이상 14년"
+      },
+      {
+        "label": "주택관리번호",
+        "value": "2026000649"
+      },
+      {
+        "label": "주의",
+        "value": "(예비)신혼부부가 각각 신청하면 중복으로 전부 무효"
+      },
+      {
+        "label": "문의",
+        "value": "LH 콜센터 1600-1004"
+      }
+    ],
+    "links": [
+      {
+        "label": "LH 공고",
+        "url": "https://apply.lh.or.kr/lhapply/apply/wt/wrtanc/selectWrtancInfo.do?panId=2015122300021238&ccrCnntSysDsCd=03&uppAisTpCd=39&aisTpCd=42&mi=1026"
+      },
+      {
+        "label": "공고문 PDF",
+        "url": "https://apply.lh.or.kr/lhapply/lhFile.do?fileid=70119381"
+      },
+      {
+        "label": "LH청약플러스 청약",
+        "url": "https://apply.lh.or.kr"
+      }
+    ],
+    "memo": "LH 공고문(2026-12-23) 기준. 임대료는 공고일 기준 기본 조건이며 계약 시점에 바뀔 수 있음.",
+    "updated": "2026-12-28"
+  },
+  {
+    "id": "lh-gwacheon-juam-c2-happy-202612",
+    "kind": "rental",
+    "title": "LH 과천주암 C2 신혼희망타운 행복주택",
+    "region": "경기 과천시 주암동",
+    "address": "경기도 과천시 주암동 142",
+    "mapQuery": "과천주암지구 C2블록",
+    "summary": "신규 행복주택 342세대(신혼부부·한부모), 전용 46·55㎡, 보증금 1억 9,960만~2억 4,120만 + 월 79.8만~96.5만 · 12/28~12/30 인터넷 청약 · 2028년 6월 입주 예정",
+    "noticeDate": "2026-12-16",
+    "noticeUrl": "https://apply.lh.or.kr/lhapply/apply/wt/wrtanc/selectWrtancInfo.do?panId=2015122300021178&ccrCnntSysDsCd=03&uppAisTpCd=39&aisTpCd=42&mi=1026",
+    "priceRange": "보증금 1억 9,960만~2억 4,120만 + 월 79.8만~96.5만 (전환 가능)",
+    "dates": [
+      {
+        "label": "인터넷 청약 시작",
+        "date": "2026-12-28"
+      },
+      {
+        "label": "인터넷 청약 마감",
+        "date": "2026-12-30"
+      },
+      {
+        "label": "서류제출 대상자 발표",
+        "date": "2027-01-12"
+      },
+      {
+        "label": "서류 제출 시작",
+        "date": "2027-01-13"
+      },
+      {
+        "label": "서류 제출 마감",
+        "date": "2027-01-19"
+      },
+      {
+        "label": "당첨자 발표",
+        "date": "2027-04-27"
+      },
+      {
+        "label": "계약 시작",
+        "date": "2027-05-18"
+      },
+      {
+        "label": "계약 마감",
+        "date": "2027-05-20"
+      }
+    ],
+    "units": [
+      {
+        "type": "46A",
+        "area": 46.79,
+        "count": 30,
+        "price": "1억 9,960만 / 월 79.8만"
+      },
+      {
+        "type": "55A",
+        "area": 55.98,
+        "count": 209,
+        "price": "2억 4,120만 / 월 96.5만"
+      },
+      {
+        "type": "55A 주거약자",
+        "area": 55.96,
+        "count": 28,
+        "price": "2억 4,120만 / 월 96.5만"
+      },
+      {
+        "type": "55B",
+        "area": 55.99,
+        "count": 51,
+        "price": "2억 4,120만 / 월 96.5만"
+      },
+      {
+        "type": "55C",
+        "area": 55.99,
+        "count": 24,
+        "price": "2억 4,120만 / 월 96.5만"
+      }
+    ],
+    "facts": [
+      {
+        "label": "성격",
+        "value": "공공분양 686세대와 섞인 신규 단지. 분양전환 없음"
+      },
+      {
+        "label": "이번 공급",
+        "value": "342세대 (우선 172 · 일반 170)"
+      },
+      {
+        "label": "자격",
+        "value": "혼인 7년 이내 또는 6세 이하 자녀가 있는 신혼부부, 예비신혼부부, 6세 이하 자녀를 둔 한부모. 세대 전원 무주택, 입주 전 청약통장 가입"
+      },
+      {
+        "label": "소득 – 신혼부부 (월평균)",
+        "value": "2인 6,452,897원(110%) · 3인 8,168,429원(100%) · 4인 8,802,202원 이하"
+      },
+      {
+        "label": "소득 – 맞벌이 신혼부부",
+        "value": "2인 7,626,151원(130%) · 3인 9,802,115원(120%) · 4인 10,562,642원 이하"
+      },
+      {
+        "label": "자산 – 신혼부부",
+        "value": "총자산 3억 4,500만 원 이하, 자동차 4,542만 원 이하"
+      },
+      {
+        "label": "출산 가산",
+        "value": "2023-03-28 이후 출산 자녀 1명 +10%p, 2명 이상 +20%p (자산 한도도 상향)"
+      },
+      {
+        "label": "임대조건 전환",
+        "value": "55㎡ 최대 전환 시 보증금 3억 5,620만 + 월 39.0만, 46㎡는 2억 9,460만 + 월 32.3만"
+      },
+      {
+        "label": "거주 기간",
+        "value": "2년 단위 갱신. 신혼부부·한부모 무자녀 10년, 자녀 1명 이상 14년"
+      },
+      {
+        "label": "주택관리번호",
+        "value": "2026000632"
+      },
+      {
+        "label": "문의",
+        "value": "LH 콜센터 1600-1004"
+      }
+    ],
+    "links": [
+      {
+        "label": "LH 공고",
+        "url": "https://apply.lh.or.kr/lhapply/apply/wt/wrtanc/selectWrtancInfo.do?panId=2015122300021178&ccrCnntSysDsCd=03&uppAisTpCd=39&aisTpCd=42&mi=1026"
+      },
+      {
+        "label": "공고문 PDF",
+        "url": "https://apply.lh.or.kr/lhapply/lhFile.do?fileid=69948406"
+      },
+      {
+        "label": "LH청약플러스 청약",
+        "url": "https://apply.lh.or.kr"
+      }
+    ],
+    "memo": "LH 공고문(2026-12-16) 기준. 거주지별 순위는 공고문 확인 필요. 견본주택은 운영하지 않음.",
+    "updated": "2026-12-28"
+  },
+  {
+    "id": "suwon-dangsu-b3-public",
+    "kind": "subscription",
+    "title": "수원당수지구 B-3블록 공공분양",
+    "region": "경기 수원시 권선구 당수동",
+    "address": "경기도 수원시 권선구 당수동 수원당수 공공주택지구 B-3블록",
+    "mapQuery": "수원당수지구 B-3블록",
+    "summary": "LH 공공분양 394세대(일반 99 · 특별 295), 전용 59·74·84㎡, 분양가상한제 · 12/28 특별공급, 12/29~30 일반공급",
+    "noticeDate": "2026-12-18",
+    "noticeUrl": "https://apply.lh.or.kr/lhapply/apply/wt/wrtanc/selectWrtancInfo.do?panId=0000061239&ccrCnntSysDsCd=02&uppAisTpCd=05&aisTpCd=05&mi=1027",
+    "priceRange": "4억 6,762만(59㎡ 1층) ~ 7억 2,516만(84㎡ 최상층)",
+    "dates": [
+      {
+        "label": "특별공급 (기관추천 등)",
+        "date": "2026-12-28"
+      },
+      {
+        "label": "일반공급 시작 (10시)",
+        "date": "2026-12-29"
+      },
+      {
+        "label": "일반공급 마감 (17시)",
+        "date": "2026-12-30"
+      },
+      {
+        "label": "당첨자 발표",
+        "date": "2027-01-14"
+      },
+      {
+        "label": "서류 접수 시작",
+        "date": "2027-01-21"
+      },
+      {
+        "label": "서류 접수 마감",
+        "date": "2027-01-26"
+      },
+      {
+        "label": "전자계약 시작",
+        "date": "2027-04-06"
+      },
+      {
+        "label": "전자계약 마감",
+        "date": "2027-04-07"
+      },
+      {
+        "label": "현장계약 시작",
+        "date": "2027-04-08"
+      },
+      {
+        "label": "현장계약 마감",
+        "date": "2027-04-09"
+      }
+    ],
+    "units": [
+      {
+        "type": "59A",
+        "area": 59.98,
+        "count": 146,
+        "price": "5억 802만"
+      },
+      {
+        "type": "74A",
+        "area": 74.95,
+        "count": 150,
+        "price": "6억 1,977만"
+      },
+      {
+        "type": "84A",
+        "area": 84.77,
+        "count": 98,
+        "price": "7억 2,516만"
+      }
+    ],
+    "facts": [
+      {
+        "label": "공급",
+        "value": "한국토지주택공사(LH)"
+      },
+      {
+        "label": "이번 공급",
+        "value": "394세대 (일반 99 · 특별 295), 10~20층 6개 동"
+      },
+      {
+        "label": "자격",
+        "value": "공고일 현재 서울·경기·인천에 거주하는 성년 무주택세대구성원, 1세대 1주택"
+      },
+      {
+        "label": "입주 예정",
+        "value": "2029년 7월"
+      },
+      {
+        "label": "규제",
+        "value": "분양가상한제. 재당첨제한 10년, 전매제한 3년"
+      },
+      {
+        "label": "견본주택",
+        "value": "수원시 권선구 금곡동 1149 LH 수원 주택전시관 2관 / www.lhsd-b3.co.kr"
+      },
+      {
+        "label": "주택관리번호",
+        "value": "2026000648"
+      },
+      {
+        "label": "문의",
+        "value": "031-297-5229 · LH 1600-1004"
+      }
+    ],
+    "links": [
+      {
+        "label": "LH 공고",
+        "url": "https://apply.lh.or.kr/lhapply/apply/wt/wrtanc/selectWrtancInfo.do?panId=0000061239&ccrCnntSysDsCd=02&uppAisTpCd=05&aisTpCd=05&mi=1027"
+      },
+      {
+        "label": "공고문 PDF (정정)",
+        "url": "https://apply.lh.or.kr/lhapply/lhFile.do?fileid=70098414"
+      },
+      {
+        "label": "LH청약플러스 청약",
+        "url": "https://apply.lh.or.kr"
+      }
+    ],
+    "memo": "LH 정정공고문(공고일 2026-12-18) 기준. 주택형별 가격은 최상층 기본형 최고가이며 발코니 확장비(613만~707만)는 별도. 소득·자산 기준은 공고문 확인 필요.",
+    "updated": "2026-12-28"
+  },
+  {
+    "id": "sh-happy-2026-3",
+    "kind": "rental",
+    "title": "SH 2026년 3차 행복주택",
+    "region": "서울 (44개 단지)",
+    "mapQuery": "이든채",
+    "summary": "서울 행복주택 재공급 486세대(공가 121 · 예비 365), 청년 205 · 신혼부부 140 · 고령자 84 · 대학생 44 · 주거급여수급자 13 · 1/11~1/13 인터넷 청약",
+    "noticeDate": "2026-12-23",
+    "noticeUrl": "https://www.i-sh.co.kr/app/lay2/program/S1T294C297/www/brd/m_247/view.do?multi_itm_seq=2&seq=315316",
+    "priceRange": "보증금 2,856만~2억 3,120만 + 월 11.9만~90.4만 (전환 가능)",
+    "dates": [
+      {
+        "label": "인터넷 청약 시작 (10시)",
+        "date": "2027-01-11"
+      },
+      {
+        "label": "방문 청약 시작",
+        "date": "2027-01-12"
+      },
+      {
+        "label": "청약 마감 (인터넷·방문 17시)",
+        "date": "2027-01-13"
+      },
+      {
+        "label": "서류심사 대상자 발표 (16시 이후)",
+        "date": "2027-01-26"
+      },
+      {
+        "label": "서류 제출 시작 (등기우편)",
+        "date": "2027-02-01"
+      },
+      {
+        "label": "서류 제출 마감",
+        "date": "2027-02-03"
+      },
+      {
+        "label": "당첨자 발표",
+        "date": "2027-05-28"
+      },
+      {
+        "label": "계약 시작",
+        "date": "2027-06-09"
+      },
+      {
+        "label": "계약 마감",
+        "date": "2027-06-15"
+      }
+    ],
+    "units": [
+      {
+        "type": "청년 14~39㎡ (16개 단지)",
+        "count": 205,
+        "price": "2,856만~1억 2,024만 / 월 11.9만~46.1만"
+      },
+      {
+        "type": "대학생 17~25㎡ (4개 단지)",
+        "count": 44,
+        "price": "3,876만~8,568만 / 월 16.2만~32.8만"
+      },
+      {
+        "type": "신혼부부 38~59㎡ (15개 단지)",
+        "count": 140,
+        "price": "1억 143만~2억 3,120만 / 월 41.4만~90.4만"
+      },
+      {
+        "type": "고령자 16~59㎡ (12개 단지)",
+        "count": 84,
+        "price": "3,952만~1억 9,456만 / 월 16.7만~73.0만"
+      },
+      {
+        "type": "주거급여수급자 22~29㎡ (3개 단지)",
+        "count": 13,
+        "price": "5,520만~6,540만 / 월 23.5만~25.4만"
+      }
+    ],
+    "facts": [
+      {
+        "label": "성격",
+        "value": "기존 행복주택의 공가와 예비입주자 모집(서울리츠 행복주택 포함). 분양전환 없음"
+      },
+      {
+        "label": "소득 (월평균)",
+        "value": "1인 4,576,036원(120%) · 2인 6,452,897원(110%) · 3인 8,168,429원(100%) · 4인 8,802,202원 이하. 맞벌이 신혼부부와 2023-03-28 이후 출생 자녀가 있으면 완화"
+      },
+      {
+        "label": "총자산",
+        "value": "대학생 1억 800만 · 청년 2억 5,100만 · 신혼부부·고령자 3억 4,500만 원 이하"
+      },
+      {
+        "label": "자동차",
+        "value": "4,542만 원 이하 (대학생은 자동차 소유 불가)"
+      },
+      {
+        "label": "순위 (일반공급)",
+        "value": "대학생 기준 1순위 서울 및 연접지역(의정부·남양주·구리·하남·성남·과천·안양·광명·부천·인천·김포·고양·양주), 2순위 그 외 경기. 다른 계층은 공고문 확인"
+      },
+      {
+        "label": "우선공급",
+        "value": "공급 물량의 일부는 단지가 있는 자치구 거주자 등을 우선 선정. 2세 미만 자녀가 있으면 먼저 선정"
+      },
+      {
+        "label": "방문 접수",
+        "value": "1/12~1/13 10~17시. 첫날 인원이 많으면 조기 마감될 수 있음"
+      },
+      {
+        "label": "주택관리번호",
+        "value": "2026-000657"
+      },
+      {
+        "label": "문의",
+        "value": "SH 콜센터 1600-3456"
+      }
+    ],
+    "links": [
+      {
+        "label": "공고문 PDF",
+        "url": "https://www.i-sh.co.kr/app/com/file/innoFD.do?brdId=GS0401&seq=315316&fileTp=A&fileSeq=1"
+      },
+      {
+        "label": "SH 공고 페이지",
+        "url": "https://www.i-sh.co.kr/app/lay2/program/S1T294C297/www/brd/m_247/view.do?multi_itm_seq=2&seq=315316"
+      },
+      {
+        "label": "SH 인터넷 청약",
+        "url": "https://www.i-sh.co.kr/app"
+      }
+    ],
+    "memo": "SH 공고문(2026-12-23) 기준. 단지별 세대수·임대료는 매물 지도에서 볼 수 있음. 청년 임대료는 소득 없음~소득 있음 범위.",
+    "updated": "2026-12-28"
+  },
+  {
+    "id": "sh-mirinae-villa-2026-2",
+    "kind": "rental",
+    "title": "SH 2026년 2차 일반주택형 미리내집 (신혼·신생아 매입임대Ⅱ)",
+    "region": "서울 (강서·구로·도봉구)",
+    "mapQuery": "강서로20길 6",
+    "summary": "신혼·신생아 매입임대 86세대(신규 55 · 재공급 31), 전용 42~57㎡, 시세 60~70% · 1/20~1/22 인터넷 청약 · 출산하면 장기전세주택2로 이주 가능",
+    "noticeDate": "2026-12-24",
+    "noticeUrl": "https://www.i-sh.co.kr/app/lay2/program/S1T294C297/www/brd/m_247/view.do?multi_itm_seq=2&seq=315491",
+    "priceRange": "평균 보증금 4,009만~1억 603만 + 월 41.3만~109.3만 (전환 가능)",
+    "dates": [
+      {
+        "label": "인터넷 청약 시작 (10시)",
+        "date": "2027-01-20"
+      },
+      {
+        "label": "인터넷 청약 마감 (17시)",
+        "date": "2027-01-22"
+      },
+      {
+        "label": "서류심사 대상자 발표 (17시)",
+        "date": "2027-01-27"
+      },
+      {
+        "label": "서류 제출 시작 (등기우편)",
+        "date": "2027-01-28"
+      },
+      {
+        "label": "서류 제출 마감",
+        "date": "2027-02-03"
+      },
+      {
+        "label": "당첨자 발표 (17시)",
+        "date": "2027-06-08"
+      },
+      {
+        "label": "주택 공개 시작",
+        "date": "2027-06-17"
+      },
+      {
+        "label": "주택 공개 마감",
+        "date": "2027-06-18"
+      },
+      {
+        "label": "계약 시작",
+        "date": "2027-06-21"
+      },
+      {
+        "label": "계약 마감",
+        "date": "2027-06-23"
+      }
+    ],
+    "units": [
+      {
+        "type": "디컬렉션 1A 52㎡ (강서구)",
+        "area": 52,
+        "count": 10,
+        "price": "7,270만~8,482만 / 월 74.9만~87.4만"
+      },
+      {
+        "type": "스타힐스 2A 57㎡ (강서구)",
+        "area": 57.5,
+        "count": 22,
+        "price": "9,088만~1억 603만 / 월 93.7만~109.3만"
+      },
+      {
+        "type": "아이유하임 3A 57㎡ (구로구)",
+        "area": 57.29,
+        "count": 31,
+        "price": "8,400만~9,800만 / 월 86.5만~101.0만"
+      },
+      {
+        "type": "삼성하우징 4A 47~56㎡ (도봉구)",
+        "count": 13,
+        "price": "4,890만~5,706만 / 월 50.4만~58.8만"
+      },
+      {
+        "type": "연자리 5A 42~52㎡ (도봉구)",
+        "count": 10,
+        "price": "4,009만~4,677만 / 월 41.3만~48.2만"
+      }
+    ],
+    "facts": [
+      {
+        "label": "자격",
+        "value": "공고일 현재 무주택세대구성원인 신생아 가구, 신혼부부(혼인 7년 이내)·예비신혼부부, 한부모, 6세 이하 자녀가 있는 혼인가구, 기타 혼인가구"
+      },
+      {
+        "label": "소득",
+        "value": "도시근로자 월평균소득 130% 이하(맞벌이 200% 이하). 80% 이하·수급계층은 시세 60%, 그 외는 시세 70% 임대료"
+      },
+      {
+        "label": "총자산",
+        "value": "3억 6,200만 원 이하"
+      },
+      {
+        "label": "순위",
+        "value": "1순위 2년 이내 출생 자녀·태아가 있는 가구, 지원대상 한부모 / 2순위 미성년 자녀가 있는 (예비)신혼부부, 6세 이하 자녀 한부모 / 3순위 자녀 없는 (예비)신혼부부 / 4순위 6세 이하 자녀 혼인가구 / 5순위 그 밖의 혼인가구"
+      },
+      {
+        "label": "선정 방식",
+        "value": "주택형별로 순위 → 가점으로 선정, 동·호는 추첨"
+      },
+      {
+        "label": "거주 기간",
+        "value": "2년 단위, 최장 10년(자녀가 있으면 14년)"
+      },
+      {
+        "label": "이주 혜택",
+        "value": "거주 중 출산 등 요건을 채운 신혼가구는 장기전세주택2(미리내집)로 이주 가능"
+      },
+      {
+        "label": "보증금 전환",
+        "value": "월 임대료의 최대 80%까지 보증금으로 전환 가능"
+      },
+      {
+        "label": "주의",
+        "value": "1세대 1주택형만 신청, 중복 신청하면 전부 무효"
+      },
+      {
+        "label": "주택관리번호",
+        "value": "2026980246"
+      },
+      {
+        "label": "문의",
+        "value": "SH 콜센터 1600-3456"
+      }
+    ],
+    "links": [
+      {
+        "label": "공고문 PDF",
+        "url": "https://www.i-sh.co.kr/app/com/file/innoFD.do?brdId=GS0401&seq=315491&fileTp=A&fileSeq=5"
+      },
+      {
+        "label": "SH 공고 페이지",
+        "url": "https://www.i-sh.co.kr/app/lay2/program/S1T294C297/www/brd/m_247/view.do?multi_itm_seq=2&seq=315491"
+      },
+      {
+        "label": "SH 인터넷 청약",
+        "url": "https://www.i-sh.co.kr/app"
+      }
+    ],
+    "memo": "SH 공고문(2026-12-24) 기준. 보증금·임대료는 주택형 평균이고 시세 60%~70% 범위로 적음. 호별 금액은 공고문 주택목록 참고.",
+    "updated": "2026-12-28"
   }
 ]
